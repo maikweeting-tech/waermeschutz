@@ -64,6 +64,15 @@ const GMODG = {
     2: 'Entfällt, wenn die Außenwand nach dem 31.12.1983 unter energiesparrechtlichen Vorschriften errichtet oder erneuert wurde.',
     5: 'Entfällt, wenn die Bauteilfläche nach dem 31.12.1983 unter energiesparrechtlichen Vorschriften errichtet oder erneuert wurde.'
   },
+  // § 19 mit Anlage 3: Höchstwerte der Mittelwerte Ū für Nichtwohngebäude (Neubau).
+  // hoch = Zonen ≥ 19 °C, niedrig = Zonen 12 bis < 19 °C. Erdreich / unbeheizte Räume (außer Dachräume) mit Faktor 0,5.
+  anl3: {
+    quelle: 'GModG § 19 mit Anlage 3 (Fassung nach Änderung vom 23.07.2026, BGBl. 2026 I Nr. 226; buzer.de, abgerufen 10.12.2026); gleichlautend Schneider 26 (GEG § 19 mit Anlage 3)',
+    geprueft: '10.12.2026',
+    opak:        { nr:'1', text:'Opake Außenbauteile, soweit nicht in Nr. 3 und 4 enthalten', hoch:0.28, niedrig:0.50 },
+    transparent: { nr:'2', text:'Transparente Außenbauteile, soweit nicht in Nr. 3 und 4 enthalten', hoch:1.5, niedrig:2.8 },
+    regel: 'Mittelwert je Bauteilgruppe nach Flächenanteil; Bauteile gegen Erdreich oder unbeheizte Räume (außer Dachräume) mit dem Faktor 0,5; Bodenplattenflächen mehr als 5 m vom Gebäuderand entfernt bleiben unberücksichtigt; Zonen mit unterschiedlicher Raum-Solltemperatur getrennt.'
+  },
   // Anlage 1: Referenzgebäude (Wohngebäude), U-Werte nur zur Orientierung – Nachweis über H'T (§ 16)
   ref: {
     aussenwand: { u:0.28, text:'Außenwand, Geschossdecke gegen Außenluft' },

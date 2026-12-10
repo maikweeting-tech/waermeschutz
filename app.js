@@ -67,7 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (bt) $('richtung').value = bt.richtung;
     fuelleAnl7();
   });
-  $('gmodg-fall').addEventListener('change', () => fuelleAnl7($('gmodg-zeile').value));
+  $('gmodg-fall').addEventListener('change', () => { faktorVorschlag(); fuelleAnl7($('gmodg-zeile').value); });
+  $('aussenseite').addEventListener('change', faktorVorschlag);
   if (EINGEBETTET) leerStart();
   fuelleAnl7();
 
@@ -194,6 +195,12 @@ function fuelleAnl7(wunsch) {
   });
   if (wunsch && [...z.options].some(o => o.value === wunsch)) z.value = wunsch;
   $('gmodg-zeile-feld').hidden = $('gmodg-fall').value !== 'bestand';
+  $('gmodg-faktor-feld').hidden = $('gmodg-fall').value !== 'nwg';
+}
+// Anlage 3: Erdreich → Faktor 0,5 vorschlagen (unbeheizter Raum muss man selbst wählen,
+// weil „R_se = R_si“ auch für belüftete Luftschichten von Außenwänden gilt)
+function faktorVorschlag() {
+  if ($('gmodg-fall').value === 'nwg') $('gmodg-faktor').value = $('aussenseite').value === 'erdreich' ? '0.5' : '1';
 }
 
 // ── Schichtenverwaltung ───────────────────────────────────────
@@ -267,11 +274,11 @@ function addSchicht() {
 // ── Zustand speichern / laden (Beispiele, Teilen-Link) ────────
 const FELDER = ['bauteil','raum','richtung','aussenseite','theta-i','theta-e','din-ausgabe','lu-stufe','lu-schicht',
   'bef-aktiv','bef-nf','bef-dm','bef-lambda','bef-voll','bef-d1','bef-schicht','delta-ur','ur-schicht',
-  'inhom-aktiv','inhom-nr','inhom-name','inhom-lambda','inhom-fa','inhom-fb','gmodg-fall','gmodg-zeile'];
+  'inhom-aktiv','inhom-nr','inhom-name','inhom-lambda','inhom-fa','inhom-fb','gmodg-fall','gmodg-zeile','gmodg-faktor'];
 const STANDARD = { raum:'normal', aussenseite:'luft', 'theta-i':'20', 'theta-e':'-5', 'din-ausgabe':'2013-02', 'lu-stufe':'0', 'lu-schicht':'',
   'bef-aktiv':false, 'bef-nf':'', 'bef-dm':'', 'bef-lambda':'', 'bef-voll':true, 'bef-d1':'', 'bef-schicht':'', 'delta-ur':'0', 'ur-schicht':'',
   'inhom-aktiv':false, 'inhom-nr':'', 'inhom-name':'', 'inhom-lambda':'', 'inhom-fa':'', 'inhom-fb':'',
-  'gmodg-fall':'bestand', 'gmodg-zeile':'' };
+  'gmodg-fall':'bestand', 'gmodg-zeile':'', 'gmodg-faktor':'1' };
 
 function zustand() {
   const f = {};
@@ -288,6 +295,7 @@ function ladeZustand(z) {
     const el = $(id);
     if (el.type === 'checkbox') el.checked = !!z.f[id]; else el.value = z.f[id];
   });
+  if (!('gmodg-faktor' in z.f)) faktorVorschlag();
   fuelleAnl7(z.f['gmodg-zeile']);
   $('bef-felder').hidden = !$('bef-aktiv').checked;
   $('bef-d1-feld').hidden = $('bef-voll').checked;
@@ -582,7 +590,7 @@ function berechnen() {
   const bt = BAUTEILE.find(b => b.id === bauteilId);
   const muFehlt = schichten.filter(s => !(s.mu > 0)).map(s => s.name || '?');
   const feuchte = muFehlt.length ? { muFehlt } : { ...glaserUnguenstig(schichten, richtung, bt && bt.rminKey === 'dach'), schichten };
-  const gmodg = pruefeGModG($('gmodg-fall').value, bauteilId, $('gmodg-zeile').value, raum, U);
+  const gmodg = pruefeGModG($('gmodg-fall').value, bauteilId, $('gmodg-zeile').value, raum, U, parseFloat($('gmodg-faktor').value));
 
   zeigeErgebnis({ sR, rsi, rse, aussenseite, RT, U0, dg, df, dUr, ur, dU, U, Rvorh, temp, minErg, gmodg, schimmel, feuchte, plaus, ti, te, richtung, bauteilId, raum, din, inhomErg });
 }
@@ -858,6 +866,21 @@ U ${g.ok ? '≤' : '>'} U<sub>Ref</sub> → <span class="erg">${g.ok ? 'besser a
     </div>`;
   }
 
+  if (g.fall === 'nwg') {
+    const A = GMODG.anl3;
+    return `<div class="karte">
+      <p class="erg-titel">5 – GModG Neubau Nichtwohngebäude (§ 19 mit Anlage 3) ${info('Uquer')}</p>
+      <p><strong>Anlage 3 Nr. ${esc(g.nr)}:</strong> ${esc(g.text)} – Zonen ${esc(g.zone)}</p>
+      <div class="rechenweg">${uZeile}
+U · Faktor = ${fmtU(g.Ur)} · ${g.faktor === 0.5 ? '0,5 (Erdreich / unbeheizter Raum)' : '1,0 (Außenluft)'} = ${fmtDU(g.Uw).replace(/0$/, '')} W/(m²K)
+Ū<sub>max</sub> = ${fmtU(g.umax)} W/(m²K) (Anlage 3 Nr. ${esc(g.nr)}, Zonen ${esc(g.zone)})
+${fmtDU(g.Uw).replace(/0$/, '')} ${g.ok ? '≤' : '>'} ${fmtU(g.umax)} → <span class="erg">${g.ok ? 'Bauteil unter dem Höchstwert' : 'Bauteil über dem Höchstwert'}</span></div>
+      <div class="ampel ${cls}" style="margin-top:12px"><div class="licht">${sym}</div><div>${g.ok ? 'Bauteil hält Ū<sub>max</sub> ein' : 'Bauteil überschreitet Ū<sub>max</sub>'}<br><small>${g.ok ? 'Liegen alle opaken Bauteile der Zone darunter, ist auch der Mittelwert eingehalten.' : 'Ausgleich über bessere Bauteile möglich – Mittelwert Ū der Zone nachweisen.'}</small></div></div>
+      <div class="hinweis-box">Die Anforderung gilt für den <strong>Mittelwert Ū</strong> aller opaken Außenbauteile einer Temperaturzone. ${esc(A.regel)}</div>
+      <p class="hinweis klein" style="margin-top:8px">Quelle: ${esc(A.quelle)}.</p>
+    </div>`;
+  }
+
   const z = g.zeile;
   const fn = z.fn.map(n => `<li><strong>Fußnote ${n}:</strong> ${esc(GMODG.fussnoten[n])}</li>`).join('');
   const rw = g.keineAnforderung
@@ -1080,6 +1103,8 @@ function htmlZusammenfassung(e) {
        Der winterliche Mindestwärmeschutz nach DIN 4108-2${m ? ':' + esc(m.din) : ''} ist <strong>${minOk}</strong>${m ? ` (R = ${fmtR(m.Rvorh)} ${m.ok ? '≥' : '<'} R<sub>min</sub> = ${fmtR(m.rmin)} m²K/W)` : ''}.
        ${!e.gmodg ? '' : e.gmodg.fall === 'neubau'
          ? `Gegenüber dem Referenzgebäude des GModG (Anlage 1, U<sub>Ref</sub> = ${fmtU(e.gmodg.umax)} W/(m²K)) ist das Bauteil <strong>${e.gmodg.ok ? 'gleich gut oder besser' : 'schlechter'}</strong> – nur zur Orientierung, nachgewiesen wird beim Neubau H'<sub>T</sub> des ganzen Gebäudes.`
+         : e.gmodg.fall === 'nwg'
+         ? `Für das Nichtwohngebäude (GModG § 19, Anlage 3, Zonen ${esc(e.gmodg.zone)}) liegt das Bauteil mit U · ${e.gmodg.faktor === 0.5 ? '0,5' : '1,0'} = ${fmtDU(e.gmodg.Uw).replace(/0$/, '')} W/(m²K) <strong>${e.gmodg.ok ? 'unter' : 'über'}</strong> dem Höchstwert Ū<sub>max</sub> = ${fmtU(e.gmodg.umax)} W/(m²K).`
          : e.gmodg.keineAnforderung ? 'Das GModG stellt an diese Maßnahme in dieser Temperaturzone keine Anforderung.'
          : `Die Anforderung des GModG (§ 36, Anlage 7 Nr. ${e.gmodg.zeile.id}: U<sub>max</sub> = ${fmtU(e.gmodg.umax)}) ist <strong>${e.gmodg.ok ? 'erfüllt' : 'NICHT erfüllt'}</strong>.`}
        Der Schimmelnachweis in der Fläche ist <strong>${e.schimmel.ok ? 'erfüllt' : 'NICHT erfüllt'}</strong> (θ<sub>si</sub> = ${fmtT(e.schimmel.thetaSi)} °C, Schwelle ${fmtT(e.schimmel.thetaMin)} °C).

@@ -93,8 +93,15 @@
       <label class="feld">Anforderung GModG <span data-i="gmodg"></span>
         <select id="gmodg-fall">
           <option value="bestand">Änderung im Bestand (§ 36, Anlage 7)</option>
-          <option value="neubau">Neubau (Orientierung: Referenzgebäude, Anlage 1)</option>
+          <option value="neubau">Neubau Wohngebäude (Orientierung: Referenzgebäude, Anlage 1)</option>
+          <option value="nwg">Neubau Nichtwohngebäude (§ 19, Anlage 3: Höchstwert Ū)</option>
           <option value="keine">keine Prüfung</option>
+        </select>
+      </label>
+      <label class="feld" id="gmodg-faktor-feld" hidden>Grenzt an (Anlage 3) <span data-i="anl3"></span>
+        <select id="gmodg-faktor">
+          <option value="1">Außenluft (Faktor 1,0)</option>
+          <option value="0.5">Erdreich oder unbeheizten Raum, außer Dachraum (Faktor 0,5)</option>
         </select>
       </label>
       <label class="feld" id="gmodg-zeile-feld">Maßnahme (Anlage 7) <span data-i="anl7"></span>

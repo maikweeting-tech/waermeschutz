@@ -183,6 +183,15 @@ pruefe('GModG: Vorauswahl Außenwand ist Nr. 1b', pruefeGModG('bestand', 'aussen
 pruefe('GModG: Altbau U = 1,99 > 0,24', pruefeGModG('bestand', 'aussenwand', '1a', 'normal', 1.99).ok, false);
 pruefe('GModG: Flachdach Nr. 5c U_max = 0,20', pruefeGModG('bestand', 'flachdach', '5c', 'normal', 0.2).umax, 0.20);
 pruefe('GModG: Grenzfall 0,2449 → gerundet 0,24 ≤ 0,24', pruefeGModG('bestand', 'aussenwand', '1b', 'normal', 0.2449).ok, true);
+// § 19 / Anlage 3 (Nichtwohngebäude): Ū_max 0,28 (≥ 19 °C) bzw. 0,50 (12 bis < 19 °C), Erdreich mit Faktor 0,5
+const nwgWand = pruefeGModG('nwg', 'aussenwand', '', 'normal', 0.183, 1);
+pruefe('NWG: Außenwand U 0,18 ≤ Ū_max 0,28', `${nwgWand.Uw}|${nwgWand.umax}|${nwgWand.ok}`, '0.18|0.28|true');
+const nwgBp = pruefeGModG('nwg', 'kellerdecke', '', 'normal', 0.3245, 0.5);
+pruefe('NWG: Bodenplatte U 0,32 · 0,5 = 0,16 ≤ 0,28', `${nwgBp.Uw}|${nwgBp.ok}|${nwgBp.nr}`, '0.16|true|1');
+pruefe('NWG: Bodenplatte gegen Außenluft U 0,32 > 0,28', pruefeGModG('nwg', 'kellerdecke', '', 'normal', 0.3245, 1).ok, false);
+pruefe('NWG: Zone 12–19 °C Ū_max 0,50', pruefeGModG('nwg', 'aussenwand', '', 'niedrig', 0.45, 1).umax, 0.5);
+pruefe('NWG: Grenzfall 0,284 → gerundet 0,28 ≤ 0,28', pruefeGModG('nwg', 'aussenwand', '', 'normal', 0.284, 1).ok, true);
+pruefe('NWG: unbekannter Faktor zählt voll (1,0)', pruefeGModG('nwg', 'aussenwand', '', 'normal', 0.3, undefined).faktor, 1);
 pruefe('GModG: 0,2451 → gerundet 0,25 > 0,24', pruefeGModG('bestand', 'aussenwand', '1b', 'normal', 0.2451).ok, false);
 pruefe('GModG: Zone 12–19 °C Außenwand U_max = 0,35', pruefeGModG('bestand', 'aussenwand', '1b', 'niedrig', 0.3).umax, 0.35);
 pruefe('GModG: Kellerdecke Zone 12–19 °C → keine Anforderung', pruefeGModG('bestand', 'kellerdecke', '6b', 'niedrig', 2).keineAnforderung, true);

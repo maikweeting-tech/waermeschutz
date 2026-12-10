@@ -153,11 +153,19 @@ function pruefeMin(bauteilId, raum, Rvorh, din) {
 }
 
 // ── GModG: § 36 / Anlage 7 (Bestand) bzw. Referenzgebäude Anlage 1 (Neubau) ─
-function pruefeGModG(fall, bauteilId, zeileId, raum, U) {
+function pruefeGModG(fall, bauteilId, zeileId, raum, U, faktor) {
   if (fall === 'keine') return null;
   const bt = BAUTEILE.find(b => b.id === bauteilId);
   if (!bt) return null;
   const Ur = Math.round(U * 100) / 100;   // Vergleich mit dem auf 2 Stellen gerundeten U-Wert
+  if (fall === 'nwg') {
+    // § 19 / Anlage 3: Höchstwert gilt für den Mittelwert Ū; je Bauteil geprüft heißt:
+    // liegen alle Bauteile einer Gruppe darunter, liegt auch der Mittelwert darunter.
+    const a = GMODG.anl3.opak, f = faktor === 0.5 ? 0.5 : 1;
+    const umax = raum === 'niedrig' ? a.niedrig : a.hoch;
+    const Uw = Math.round(Ur * f * 1000) / 1000;
+    return { fall, U, Ur, faktor: f, Uw, umax, nr: a.nr, text: a.text, zone: raum === 'niedrig' ? '12 bis < 19 °C' : '≥ 19 °C', ok: Uw <= umax };
+  }
   if (fall === 'neubau') {
     const r = GMODG.ref[bt.refKey];
     return { fall, U, Ur, umax: r.u, text: r.text, ok: Ur <= r.u };
@@ -344,7 +352,8 @@ function nachweisKurz(e) {
     rb: { ti: r3(e.ti), te: r3(e.te), raum: e.raum || '', richtung: e.richtung || '', aussenseite: e.aussenseite || 'luft', rsi: r3(e.rsi), rse: r3(e.rse) },
     min: m ? { rmin: r3(m.rmin), Rvorh: r3(m.Rvorh), eta: r3(m.eta), ok: !!m.ok, zeile: String(m.zeile || ''), text: String(m.text || ''), din: String(m.din || ''), geprueft: String(m.geprueft || '') } : null,
     gmodg: g ? { fall: g.fall, Ur: r3(g.Ur), umax: r3(g.umax), ok: !!g.ok, keine: !!g.keineAnforderung,
-      nr: g.zeile ? g.zeile.id : '', text: g.zeile ? g.zeile.text : (g.text || ''), zone: g.zone || '' } : null,
+      nr: g.zeile ? g.zeile.id : (g.nr || ''), text: g.zeile ? g.zeile.text : (g.text || ''), zone: g.zone || '',
+      ...(g.fall === 'nwg' ? { faktor: g.faktor, Uw: r3(g.Uw) } : {}) } : null,
     schimmel: s ? { thetaSi: r3(s.thetaSi), thetaMin: r3(s.thetaMin), fRsi: r3(s.fRsi), ok: !!s.ok } : null,
     glaser: !f ? null : f.muFehlt ? { muFehlt: f.muFehlt.map(String) }
       : { tauwasser: !!f.tauwasser, mc: r3(f.mc), mev: r3(f.mev), mcGrenze: r3(f.mcGrenze), okMc: !!f.okMc, okEv: !!f.okEv, ok: !!f.ok, ebenen: (f.ebenen || []).length }
