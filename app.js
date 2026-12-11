@@ -414,6 +414,7 @@ function anHeizlast() {
   b.zustand = zustand(); // alle Eingaben, damit die Heizlast-App das Bauteil zum Bearbeiten zurückgeben kann
   if (EINGEBETTET) {
     window.parent.postMessage({ typ: 'fh21.bauteil', bauteil: b }, '*');
+    _uebergeben = true; wegweiser();
     return;
   }
   let gespeichert = false;
@@ -428,6 +429,7 @@ function anHeizlast() {
   a.download = 'bauteil_' + name.replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  _uebergeben = true; wegweiser();
   toast(`„${name}“ (U = ${fmtU(b.U)} W/(m²K)) übergeben${gespeichert ? ' – gespeichert und als Datei geladen' : ' – als Datei geladen'}.`);
 }
 
@@ -612,6 +614,9 @@ function zeigeErgebnis(e) {
     htmlGlaser(e) +
     htmlPlaus(e) +
     htmlZusammenfassung(e);
+  _veraltet = false;
+  markiereErgebnis();
+  wegweiser();
   c.scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -1124,3 +1129,154 @@ function htmlZusammenfassung(e) {
     </div>
   </div>`;
 }
+
+// ── Führung für Einsteiger: Wegweiser, Fehlt-Liste, Sprungleiste, Ansicht ──
+// Ansicht gemeinsam mit der Heizlast-App (gleicher Speicherschlüssel; eingebettet folgt sie der Heizlast-App)
+const ANSICHT = 'fh21.ansicht';
+const einsteiger = () => document.body.classList.contains('einsteiger');
+function setzeAnsicht(a, merken = true) {
+  if (merken) { try { localStorage.setItem(ANSICHT, a); } catch (e) { /* nur Komfort */ } }
+  document.body.classList.toggle('einsteiger', a !== 'profi');
+  const k = $('ansicht-knopf'); if (k) k.textContent = a === 'profi' ? 'Ansicht: Profi' : 'Ansicht: Einsteiger';
+  wegweiser();
+}
+let _veraltet = false, _uebergeben = false, _fl = [];
+// alle fehlenden Angaben (ohne Felder einzufärben) mit Schritt und Zielelement
+function fehltListe() {
+  const L = [], add = (s, text, el, weich) => L.push({ s, text, el, weich: !!weich });
+  PFLICHT.forEach(([id, t]) => {
+    if (id === 'gmodg-zeile' && $('gmodg-fall').value !== 'bestand') return;
+    if (id === 'aussenseite' && $('bauteil').value !== 'kellerdecke') return;
+    if (id === 'delta-ur' && $('ur-schicht').value) return;
+    const el = $(id), leer = el.value === '' || (el.type === 'number' && isNaN(parseFloat(el.value)));
+    if (leer) add(id === 'lu-stufe' || id === 'delta-ur' ? 'sonder' : 'rand', t + ' wählen bzw. eintragen', el);
+  });
+  const rows = [...$('schichten').rows];
+  let begonnen = 0;
+  rows.forEach((r, i) => {
+    const f = k => r.querySelector(k);
+    if (!(f('.s-stoff').value || f('.s-name').value.trim() || f('.s-d').value || f('.s-lambda').value || f('.s-mu').value)) return;
+    begonnen++;
+    const n = `Schicht ${i + 1}`, bs = f('.typ-sel').value === 'baustoff';
+    if (!(nr(f('.s-d')) > 0)) add('schichten', n + ': Dicke d fehlt', f('.s-d'));
+    if (bs && !(nr(f('.s-lambda')) > 0) && !(nr(f('.s-mu')) > 0)) add('schichten', n + ': λ fehlt', f('.s-lambda'));
+    if (bs && !(nr(f('.s-mu')) >= 0 && f('.s-mu').value !== '')) add('schichten', n + ': μ fehlt (für den Tauwassernachweis)', f('.s-mu'), true);
+    if (bs && !f('.s-quelle').value.trim()) add('schichten', n + ': Quelle der Baustoffwerte fehlt', f('.s-quelle'), true);
+  });
+  if (!begonnen) add('schichten', 'Mindestens eine Schicht eintragen', rows[0] ? rows[0].querySelector('.s-stoff') : $('btn-add'));
+  if ($('bef-aktiv').checked) [['bef-nf', 'n_f'], ['bef-dm', 'Durchmesser'], ['bef-lambda', 'λ_f']].forEach(([id, t]) => {
+    if (!(nr($(id)) > 0)) add('sonder', `Befestigungselemente: ${t} fehlt`, $(id));
+  });
+  if ($('inhom-aktiv').checked) [['inhom-nr', 'Schicht Nr.'], ['inhom-lambda', 'λ_B'], ['inhom-fa', 'f_a'], ['inhom-fb', 'f_b']].forEach(([id, t]) => {
+    if (!(nr($(id)) > 0)) add('sonder', `Inhomogene Schicht: ${t} fehlt`, $(id));
+  });
+  return L;
+}
+const fiLink = (x, mitWeich) => { _fl.push(x.el); return `<button type="button" class="fb-link${x.weich && mitWeich ? ' weich' : ''}" data-fi="${_fl.length - 1}">${idxI(escI(x.text))}</button>`; };
+// Ergebnis-Karten: Sprungziele setzen, Rechenweg und Plausibilitätscheck nur in der Profi-Ansicht
+function markiereErgebnis() {
+  document.querySelectorAll('#ergebnis > .karte').forEach(k => {
+    const t = (k.querySelector('.erg-titel') || {}).textContent || '';
+    if (/^4 –/.test(t)) k.id = 'erg-nachweise';
+    if (/^7 –/.test(t)) k.id = 'erg-glaser';
+    if (/^Zusammenfassung/.test(t)) k.id = 'erg-zus';
+    if (/^(2|8) –/.test(t)) k.classList.add('profi');
+  });
+}
+function ergebnisMaengel() {
+  const e = _erg, L = []; if (!e) return L;
+  const k = id => $(id) || $('ergebnis');
+  if (e.minErg && !e.minErg.ok) L.push({ text: 'Mindestwärmeschutz nicht erfüllt', el: k('erg-nachweise') });
+  if (e.gmodg && !e.gmodg.keineAnforderung && e.gmodg.ok === false) L.push({ text: 'GModG-Anforderung nicht eingehalten', el: k('erg-nachweise') });
+  if (e.schimmel && !e.schimmel.ok) L.push({ text: 'Schimmelnachweis nicht erfüllt', el: k('erg-nachweise') });
+  if (e.feuchte && e.feuchte.muFehlt) L.push({ text: 'Tauwassernachweis nicht geführt: μ fehlt', el: k('erg-glaser') });
+  else if (e.feuchte && e.feuchte.tauwasser && !e.feuchte.ok) L.push({ text: 'Tauwasser nach Glaser unzulässig', el: k('erg-glaser') });
+  return L;
+}
+function wegweiser() {
+  const box = $('wegweiser'); if (!box) return;
+  _fl = [];
+  const F = fehltListe(), M = ergebnisMaengel();
+  const hart = s => F.filter(x => x.s === s && !x.weich);
+  const st = s => (F.some(x => x.s === s) ? (hart(s).length ? 'no' : 'warn') : 'ok');
+  const sonderNoetig = F.some(x => x.s === 'sonder');
+  const S = [
+    { s: 'rand', titel: 'Bauteil und Randbedingungen', text: 'Bauteil, Raumnutzung, Außenseite, θ_i / θ_e und GModG-Anforderung wählen.', st: st('rand'), ziel: 'sec-rand' },
+    { s: 'schichten', titel: 'Schichten eintragen (innen → außen)', text: 'Baustoff, Dicke d, λ, μ und Quelle je Schicht.', st: st('schichten'), ziel: 'sec-schichten' },
+    { s: 'sonder', titel: 'Sonderfälle (optional)', text: 'Korrekturwerte ΔU und inhomogene Schicht – nur wenn vorhanden.', st: sonderNoetig ? st('sonder') : '', ziel: 'sec-korr', optional: !sonderNoetig },
+    { s: 'calc', titel: 'Berechnen', text: _veraltet ? 'Eingaben geändert – bitte neu berechnen.' : 'U-Wert, Temperaturverlauf und alle Nachweise rechnen.', st: _erg && !_veraltet ? 'ok' : _veraltet ? 'no' : '', ziel: 'btn-calc' },
+    { s: 'erg', titel: 'Ergebnis prüfen', text: 'Zusammenfassung lesen: Mindestwärmeschutz, GModG, Schimmel, Tauwasser.', st: !_erg ? '' : M.length ? 'no' : 'ok', ziel: 'erg-zus', fehlt: M },
+    { s: 'ueber', titel: EINGEBETTET ? 'An die Heizlast-App übergeben' : 'Übergeben, drucken oder teilen', text: EINGEBETTET ? 'Mit „An Heizlast-App übergeben“ landet das Bauteil im Bauteilkatalog.' : '„An Heizlast-App übergeben“, „Drucken / PDF“ oder „Link teilen“.', st: _uebergeben ? 'ok' : '', ziel: 'sec-aufgabe' }
+  ];
+  S.forEach(x => { if (!x.fehlt) x.fehlt = F.filter(y => y.s === x.s); });
+  const naechst = S.find(x => x.st !== 'ok' && x.st !== 'warn' && !x.optional && x.s !== 'ueber') || S[S.length - 1];
+  const zeile = (x, i) => `<li class="schritt${x === naechst ? ' aktiv' : ''}">
+    <span class="sr-nr ${x.st}" title="${x.st === 'ok' ? 'fertig' : x.st === 'no' ? 'es fehlt noch etwas' : x.st === 'warn' ? 'rechnet, aber Angaben unvollständig' : 'offen'}">${x.st === 'ok' ? '✓' : i + 1}</span>
+    <div class="sr-text"><b>${escI(x.titel)}</b><br><span class="klein">${idxI(escI(x.text))}</span>
+      ${x.fehlt.length ? `<div class="sr-fehlt">${x.fehlt.slice(0, 4).map(y => fiLink(y, true)).join(' · ')}${x.fehlt.length > 4 ? ` · … (${x.fehlt.length - 4} weitere)` : ''}</div>` : ''}</div>
+    <button type="button" class="btn btn-klein${x === naechst ? ' btn-primaer' : ''}" data-zu="${x.ziel}">${x === naechst ? 'Hier weitermachen' : 'Zeigen'}</button></li>`;
+  box.innerHTML = `<h2>Schritt für Schritt</h2>
+    <p class="hinweis einst">Die Liste zeigt, was als Nächstes zu tun ist. Ein Klick auf eine rote Angabe springt direkt zum Feld. Zum Kennenlernen erst ein <button type="button" class="fb-link" data-zu="beispiel">Beispiel laden</button>.</p>
+    <ol class="schritte">${S.map(zeile).join('')}</ol>
+    ${EINGEBETTET ? '' : `<div class="ansicht-wahl"><b>Ansicht</b>
+      <label class="schalter"><input type="radio" name="ansicht" value="einsteiger" ${einsteiger() ? 'checked' : ''}> Einsteiger – kurze Anleitungen, Rechenweg ausgeblendet, Zusammenfassung zuerst</label>
+      <label class="schalter"><input type="radio" name="ansicht" value="profi" ${einsteiger() ? '' : 'checked'}> Profi – alles</label></div>`}`;
+  // Kasten direkt über „Berechnen“: was die Rechnung noch blockiert
+  const vor = F.filter(x => !x.weich), weich = F.filter(x => x.weich);
+  $('fehlt-calc').innerHTML = !F.length ? '' : `<div class="fehltbox${vor.length ? '' : ' warn'}">
+    <b>${vor.length ? (vor.length === 1 ? 'Vor dem Berechnen fehlt noch 1 Angabe' : `Vor dem Berechnen fehlen noch ${vor.length} Angaben`) : 'Rechnet schon – für einen vollständigen Nachweis fehlt noch'}</b> <span class="klein">– antippen springt zum Feld</span>
+    <ul>${(vor.length ? vor : weich).slice(0, 8).map(y => `<li>${fiLink(y, false)}</li>`).join('')}</ul>
+    ${vor.length && weich.length ? `<div class="klein">Außerdem für den vollständigen Nachweis: ${weich.slice(0, 4).map(y => fiLink(y, false)).join(' · ')}${weich.length > 4 ? ' …' : ''}</div>` : ''}</div>`;
+  // Sprungleiste: Ergebnis-Ziele erst nach dem Berechnen
+  document.querySelectorAll('#sprung [data-erg]').forEach(b => { b.disabled = !$(b.dataset.sprung); });
+  fuelleSprungWahl();
+}
+// Element zeigen: eingebettet scrollt die Heizlast-Seite (der Rahmen wächst mit), sonst diese Seite
+function zeigeElement(el, mitte) {
+  const d = el.closest('details'); if (d) d.open = true;
+  if (EINGEBETTET) { window.parent.postMessage({ typ: 'fh21.scroll', y: el.getBoundingClientRect().top + window.scrollY - (mitte ? 120 : 0) }, '*'); return; }
+  if (mitte) el.scrollIntoView({ block: 'center' });
+  else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - document.querySelector('.topbar').offsetHeight - 8 });
+}
+function springeZu(el) {
+  if (!el) return;
+  zeigeElement(el, true);
+  if (el.matches('input,select,textarea,button')) el.focus({ preventScroll: true });
+  el.classList.add('blinkt'); setTimeout(() => el.classList.remove('blinkt'), 2200);
+}
+function fuelleSprungWahl() {
+  const s = $('sprung-wahl'); if (!s) return;
+  s.innerHTML = '<option value="">Springen zu …</option>' + [...document.querySelectorAll('#sprung button')].filter(b => !b.disabled).map(b => `<option value="${b.dataset.sprung}">${b.textContent}</option>`).join('');
+}
+function sprungBreite() {
+  document.body.classList.remove('sprung-eng');
+  const n = $('sprung'); if (n && n.scrollWidth > n.clientWidth + 2) document.body.classList.add('sprung-eng');
+}
+let _wwT;
+const wegweiserSpaeter = () => { clearTimeout(_wwT); _wwT = setTimeout(wegweiser, 150); };
+document.addEventListener('DOMContentLoaded', () => {
+  let a = 'einsteiger'; try { a = localStorage.getItem(ANSICHT) || localStorage.getItem('fh21.heizlast.ansicht') || a; } catch (e) { /* Standard */ }
+  setzeAnsicht(a, false);
+  $('ansicht-knopf').addEventListener('click', () => setzeAnsicht(einsteiger() ? 'profi' : 'einsteiger'));
+  // Eingaben nach dem Berechnen → Ergebnis veraltet
+  ['input', 'change'].forEach(ev => document.addEventListener(ev, e => {
+    if (e.target.name === 'ansicht') { setzeAnsicht(e.target.value); return; }
+    if (e.target.closest && (e.target.closest('#ergebnis') || e.target.closest('#wegweiser') || e.target.closest('header'))) return;
+    if (e.target.id === 'beispiel') return;
+    if (_erg && e.isTrusted) _veraltet = true;
+    wegweiserSpaeter();
+  }));
+  $('schichten').addEventListener('click', e => { if (e.target.closest('button')) { if (_erg) _veraltet = true; wegweiserSpaeter(); } });
+  $('btn-add').addEventListener('click', wegweiserSpaeter);
+  document.addEventListener('click', e => {
+    const f = e.target.closest('[data-fi]'); if (f) { springeZu(_fl[+f.dataset.fi]); return; }
+    const z = e.target.closest('[data-zu]'); if (z) { const el = $(z.dataset.zu); if (el) (z.dataset.zu === 'beispiel' || z.dataset.zu === 'btn-calc' ? springeZu(el) : zeigeElement(el)); return; }
+    const s = e.target.closest('[data-sprung]'); if (s) { const el = $(s.dataset.sprung); if (el) zeigeElement(el); }
+  });
+  $('sprung-wahl').addEventListener('change', e => { const el = $(e.target.value); if (el) zeigeElement(el); e.target.value = ''; });
+  window.addEventListener('resize', sprungBreite);
+  sprungBreite();
+  wegweiser();
+});
+// eingebettet: Ansicht folgt der Heizlast-App
+if (EINGEBETTET) window.addEventListener('message', e => { if (e.source === window.parent && e.data && e.data.typ === 'fh21.ansicht') setzeAnsicht(e.data.wert, false); });

@@ -228,3 +228,44 @@ svg.grafik { width: 100%; height: auto; display: block; margin-bottom: 12px; fon
 #infobox .info-einh { color: var(--text2); font-size: .85rem; }
 #infobox .info-zu { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 0; background: transparent; color: var(--text2); font-size: 1.3rem; cursor: pointer; border-radius: 6px; }
 @media print { .info, #infobox { display: none !important; } }
+
+/* ── Führung für Einsteiger: Ansicht, Sprungleiste, Wegweiser, Fehlt-Liste ── */
+.topbar { flex-wrap: wrap; row-gap: 0; }
+.ansicht-knopf { margin-left: auto; flex: none; background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 16px; padding: 4px 12px; font: inherit; font-size: .8rem; cursor: pointer; min-height: 32px; }
+.sprung { flex-basis: 100%; display: flex; align-items: center; gap: 2px; overflow: hidden; margin: 4px -6px 0; }
+.sprung button { flex: none; background: transparent; color: #fde9dc; border: 0; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; min-height: 34px; }
+.sprung button:hover:not(:disabled) { background: rgba(255,255,255,.15); color: #fff; }
+.sprung button:disabled { opacity: .45; cursor: default; }
+.sprung-gruppe { flex: none; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: rgba(255,255,255,.6); padding: 2px 0 2px 8px; margin-left: 4px; border-left: 1px solid rgba(255,255,255,.3); }
+.sprung-wahl { display: none; flex-basis: 100%; margin-top: 6px; min-height: 38px; background: rgba(0,0,0,.18); color: #fff; border: 1px solid rgba(255,255,255,.35); font-weight: 600; }
+.sprung-wahl option { color: #15191e; background: #fff; }
+body.sprung-eng .sprung { display: none; } body.sprung-eng .sprung-wahl { display: block; }
+body.einsteiger .profi { display: none !important; }
+body:not(.einsteiger) .einst { display: none !important; }
+body.einsteiger #ergebnis:not([hidden]) { display: flex; flex-direction: column; }
+body.einsteiger #erg-zus { order: -1; }
+.fb-hilfe { background: var(--blau-hell); border-radius: 8px; padding: 9px 12px; margin: 0 0 12px; font-size: .9rem; }
+#hilfe-sonder { margin-bottom: 10px; }
+.fehltbox { border: 1px solid var(--rot); background: var(--rot-hell); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; font-size: .92rem; }
+.fehltbox.warn { border-color: var(--gelb); background: var(--flaeche2); }
+.fehltbox ul { margin: 6px 0 4px; padding-left: 20px; }
+.fehltbox li { margin: 3px 0; }
+.fb-link { background: none; border: 0; padding: 0; margin: 0; color: var(--rot); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.fb-link.weich { color: var(--gelb); }
+.blinkt { animation: blinkt .55s ease-in-out 4; }
+@keyframes blinkt { 50% { box-shadow: 0 0 0 4px var(--rost); } }
+.schritte { list-style: none; padding: 0; margin: 8px 0 0; }
+.schritt { display: flex; gap: 12px; align-items: flex-start; padding: 10px 8px; border-top: 1px solid var(--linie); }
+.schritt:first-child { border-top: 0; }
+.schritt.aktiv { background: var(--rost-hell); border-radius: 8px; border-top-color: transparent; }
+.schritt.aktiv + .schritt { border-top-color: transparent; }
+.sr-text { flex: 1; min-width: 0; }
+.sr-nr { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: var(--flaeche2); border: 2px solid var(--linie); color: var(--text2); }
+.sr-nr.ok { background: var(--gruen); border-color: var(--gruen); color: #fff; }
+.sr-nr.no { background: var(--rot); border-color: var(--rot); color: #fff; }
+.sr-nr.warn { background: var(--gelb); border-color: var(--gelb); color: #fff; }
+.sr-fehlt { margin-top: 4px; font-size: .85rem; }
+.ansicht-wahl { margin-top: 12px; display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
+.ansicht-wahl .schalter input { width: 18px; height: 18px; }
+@media (max-width: 600px) { .schritt { flex-wrap: wrap; } .schritt > .btn { margin-left: 40px; } }
+@media print { body.einsteiger .profi { display: block !important; } body.einsteiger #ergebnis:not([hidden]) { display: block; } }

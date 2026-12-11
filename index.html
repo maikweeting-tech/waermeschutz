@@ -18,12 +18,29 @@
     <div id="titel">Wärmeschutz-Rechner</div>
     <div class="topbar-sub">U-Wert · Temperaturverlauf · Mindestwärmeschutz</div>
   </div>
+  <button type="button" class="ansicht-knopf" id="ansicht-knopf" title="Ansicht umschalten: Einsteiger blendet Rechenweg und Fachdetails aus"></button>
+  <nav class="sprung" id="sprung" aria-label="Springen zu">
+    <button type="button" data-sprung="wegweiser">Start</button>
+    <span class="sprung-gruppe">Eingabe</span>
+    <button type="button" data-sprung="sec-rand">Randbedingungen</button>
+    <button type="button" data-sprung="sec-schichten">Schichten</button>
+    <button type="button" data-sprung="sec-korr">Sonderfälle</button>
+    <span class="sprung-gruppe">Ergebnis</span>
+    <button type="button" data-sprung="erg-zus" data-erg="1">Zusammenfassung</button>
+    <button type="button" data-sprung="erg-nachweise" data-erg="1">Nachweise</button>
+    <button type="button" data-sprung="erg-glaser" data-erg="1">Glaser</button>
+    <button type="button" data-sprung="sec-aufgabe">Übergeben</button>
+  </nav>
+  <select class="sprung-wahl" id="sprung-wahl" aria-label="Springen zu"></select>
 </header>
 
 <main>
 
+  <!-- ── Wegweiser: Schritte, Status, fehlende Angaben ── -->
+  <section class="karte no-print" id="wegweiser"></section>
+
   <!-- ── Aufgabe ──────────────────────────────── -->
-  <section class="karte no-print">
+  <section class="karte no-print" id="sec-aufgabe">
     <div class="aufgabe">
       <label class="feld">Beispiel laden <span data-i="beispiel"></span>
         <select id="beispiel"><option value="">— Vorlage oder Beispiel wählen —</option></select>
@@ -48,8 +65,9 @@
   </section>
 
   <!-- ── Randbedingungen ──────────────────────── -->
-  <section class="karte">
+  <section class="karte" id="sec-rand">
     <h2>Randbedingungen</h2>
+    <p class="fb-hilfe einst"><b>Was mache ich hier?</b> Wähle, um welches Bauteil es geht und wo es liegt. Daraus ergeben sich die Wärmeübergangswiderstände R<sub>si</sub>/R<sub>se</sub> und die Anforderungen (Mindestwärmeschutz, GModG). θ<sub>i</sub> und θ<sub>e</sub> gelten nur für den Temperaturverlauf.</p>
     <div class="reihe drei">
       <label class="feld">Bauteil <span data-i="bauteil"></span><select id="bauteil"></select></label>
       <label class="feld">Raumnutzung <span data-i="raumnutzung"></span>
@@ -111,8 +129,9 @@
   </section>
 
   <!-- ── Schichtaufbau ────────────────────────── -->
-  <section class="karte">
+  <section class="karte" id="sec-schichten">
     <h2>Schichtaufbau <span class="hinweis">(innen → außen)</span></h2>
+    <p class="fb-hilfe einst"><b>Was mache ich hier?</b> Jede Schicht von innen nach außen: Baustoff aus der Liste wählen (λ, μ und Quelle werden eingetragen) oder einen eigenen Baustoff mit Werten und Quelle eingeben, dann die Dicke d in cm. Mit ▲▼ die Reihenfolge ändern.</p>
     <div class="tabwrap">
       <table class="tab" id="tab-schichten">
         <thead><tr>
@@ -133,7 +152,8 @@
   </section>
 
   <!-- ── Korrekturwerte ───────────────────────── -->
-  <section class="karte">
+  <p class="fb-hilfe einst" id="hilfe-sonder"><b>Sonderfälle:</b> Die beiden folgenden Abschnitte brauchst du nur bei Luftspalten in der Dämmung, Dübeln durch die Dämmung, einem Umkehrdach oder einer Schicht aus zwei Stoffen nebeneinander (z. B. Sparren und Dämmung im Gefach).</p>
+  <section class="karte" id="sec-korr">
     <details class="extra" id="det-korr">
       <summary>Korrekturwerte ΔU <span data-i="korrektur"></span></summary>
       <div class="inhalt">
@@ -193,7 +213,7 @@
   </section>
 
   <!-- ── Inhomogene Schicht ───────────────────── -->
-  <section class="karte">
+  <section class="karte" id="sec-inhom">
     <details class="extra" id="det-inhom">
       <summary>Inhomogene Schicht (z.B. Sparren / Gefach) <span data-i="inhom"></span></summary>
       <div class="inhalt">
@@ -225,6 +245,7 @@
   </section>
 
   <!-- ── Berechnen ────────────────────────────── -->
+  <div id="fehlt-calc" class="no-print"></div>
   <button type="button" class="btn btn-primaer btn-voll no-print" id="btn-calc" style="margin-bottom:20px">Berechnen</button>
 
   <!-- ── Ergebnisse ───────────────────────────── -->
