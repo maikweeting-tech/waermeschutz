@@ -34,7 +34,8 @@ const BAUTEILE = [
   { id:'aussenwand',         label:'Außenwand',                               richtung:'horizontal', rminKey:'aussenwand',      anl7:['1b','1a'],      refKey:'aussenwand' },
   { id:'steildach',          label:'Steildach',                               richtung:'aufwaerts',  rminKey:'dach',            anl7:['5b','5a'],      refKey:'dach' },
   { id:'flachdach',          label:'Flachdach',                               richtung:'aufwaerts',  rminKey:'dach',            anl7:['5c','5a'],      refKey:'dach' },
-  { id:'decke_aussen_oben',  label:'Decke gegen Außenluft (Wärmestrom ↑)',richtung:'aufwaerts',  rminKey:'decke_aussen',    anl7:['5a'],           refKey:'aussenwand' },
+  { id:'decke_aussen_oben',  label:'Decke gegen Außenluft (Wärmestrom ↑)',richtung:'aufwaerts',  rminKey:'dach',            anl7:['5a'],           refKey:'dach' },
+  // Decke nach oben gegen Außenluft = DIN 4108-2 Tab. 3 Zeile 3.1 (wie Flachdach) und Referenzgebäude „Dach, oberste Geschossdecke“ – prüfbedürftig
   { id:'decke_aussen_unten', label:'Decke gegen Außenluft (Wärmestrom ↓)',richtung:'abwaerts',   rminKey:'decke_aussen',    anl7:['6e','6d','6c'], refKey:'aussenwand' },
   { id:'decke_unbeheizt',    label:'Decke unter nicht ausg. Dachraum',        richtung:'aufwaerts',  rminKey:'decke_unbeheizt', anl7:['5a'],           refKey:'dach' },
   { id:'kellerdecke',        label:'Kellerdecke / gegen Erdreich',            richtung:'abwaerts',   rminKey:'kellerdecke',     anl7:['6b','6a','6c'], refKey:'erdreich' }
@@ -375,6 +376,10 @@ const GLASER = {
   rsi: 0.25, rse: 0.04,
   tau: { ti: 20, phiI: 0.50, te: -5, phiE: 0.80, stunden: 2160 },
   verd: { pI: 1200, pE: 1200, psWand: 1700, psDach: 2000, stunden: 2160 },
+  // PRÜFBEDÜRFTIG: Diese Verdunstungs-Randbedingungen entsprechen DIN 4108-3:2001-07. DIN 4108-3:2014-11/2018-10
+  // nennt nach Kenntnisstand andere Werte (Temperatur-/Feuchteangaben statt fester Dampfdrücke). Gegen Schneider 26,
+  // Tafel 4.29b bzw. Normtext prüfen und dann verdGeprueft setzen.
+  verdGeprueft: '',
   delta0: 2.0e-10,       // Wasserdampf-Diffusionsleitkoeffizient der Luft [kg/(m·s·Pa)] – Z (Abschn. 3.2)
   mcMax: 1.0, mcMaxNichtKapillar: 0.5
 };

@@ -579,7 +579,8 @@ function berechnen() {
   const dg = deltaUg(luSt, schichten, RT, richtung, luNr);
   const df = deltaUf(leseBef(), schichten, richtung, RT);
   const urNr = parseInt($('ur-schicht').value) || 0;
-  const ur = urNr >= 1 && urNr <= schichten.length ? deltaUrTafel(schichtR(schichten[urNr - 1], richtung), RT) : null;
+  const ur = urNr >= 1 && urNr <= schichten.length
+    ? deltaUrTafel(rsi + schichten.slice(0, urNr - 1).reduce((a, s) => a + schichtR(s, richtung), 0), RT) : null;
   const dUr = ur ? ur.wert : (nr($('delta-ur')) || 0);
   const dU = dg.wert + df.wert + dUr;
   const U = U0 + dU;
@@ -986,7 +987,7 @@ g = δ<sub>0</sub> · (p<sub>i</sub> − p<sub>e</sub>) / S<sub>d</sub> = ${fmtG
     });
     const v = F.verd;
     const h = s => (s / 3600).toFixed(0);
-    rw += `\n<strong>Verdunstungsperiode</strong> (Juni–August, ${V.stunden} h; Dampfdrücke nach Tafel 4.29b; Tafel 4.30 Fall ${v.fall})
+    rw += `\n<strong>Verdunstungsperiode</strong> (Juni–August, ${V.stunden} h; Dampfdrücke nach Tafel 4.29b; Tafel 4.30 Fall ${v.fall})${G.verdGeprueft ? '' : ' <span class="pruefen" style="display:inline">Randbedingungen nach DIN 4108-3:2001 – gegen gültige Ausgabe prüfen</span>'}
 p<sub>i</sub> = p<sub>e</sub> = ${fmtP(v.piV)} Pa, im Tauwasserbereich p<sub>c</sub> = ${fmtP(v.pc)} Pa (${v.dach ? 'Dach' : 'Außenwand/Decke'})\n`;
     if (v.fall === 2) {
       rw += `g<sub>i</sub> = δ<sub>0</sub> · (p<sub>c</sub> − p<sub>i</sub>) / s<sub>d,c</sub> = 2,0·10⁻¹⁰ · (${fmtP(v.pc)} − ${fmtP(v.piV)}) / ${fmtSd(v.xA)} = ${fmtG(v.gI)} g/(m²h)
