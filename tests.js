@@ -49,9 +49,12 @@ const dfHalb = deltaUf({ nf: 4, durchmesser: 6, lambdaF: 50, daemmNr: 3, volleDu
 pruefe('ΔU_f: halbe Eindringtiefe → α = 0,4 → halber Wert', fmtDU(dfHalb.wert), fmtDU(df.wert / 2));
 
 // Tafel 4.6b: ΔU_r für Umkehrdächer
-pruefe('ΔU_r: Anteil 5 % → 0,05', deltaUrTafel(3.8, 4).wert, 0.05);
-pruefe('ΔU_r: Anteil 30 % → 0,03', deltaUrTafel(2.8, 4).wert, 0.03);
-pruefe('ΔU_r: Anteil 60 % → 0', deltaUrTafel(1.6, 4).wert, 0);
+pruefe('ΔU_r: Anteil 5 % → 0,05', deltaUrTafel(0.2, 4).wert, 0.05);
+pruefe('ΔU_r: Anteil 30 % → 0,03', deltaUrTafel(1.2, 4).wert, 0.03);
+pruefe('ΔU_r: Anteil 60 % → 0', deltaUrTafel(2.4, 4).wert, 0);
+pruefe('Decke gegen Außenluft ↑: R_min wie Dach (Zeile 3.1)', BAUTEILE.find(b => b.id === 'decke_aussen_oben').rminKey, 'dach');
+pruefe('Decke gegen Außenluft ↑: Referenz-U wie Dach', BAUTEILE.find(b => b.id === 'decke_aussen_oben').refKey, 'dach');
+pruefe('Glaser-Verdunstung als prüfbedürftig gekennzeichnet', GLASER.verdGeprueft, '');
 
 // ── Altbau Vollziegel: Kalkputz 1,5 / Vollziegel 1800 24 / Kalkzementputz 2 ──
 // Hand: R = 0,015/1,0 + 0,24/0,81 + 0,02/1,0 = 0,3313; f_Rsi = 1 − 0,25/0,6213 = 0,5976; θ_si = −5 + 0,5976·25 = 9,94

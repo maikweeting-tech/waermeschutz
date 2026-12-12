@@ -106,13 +106,15 @@ function deltaUf(bef, schichten, richtung, RT) {
 }
 
 // ── ΔU_r (Umkehrdach) nach DIN 4108-2, Schneider 26, Tafel 4.6b ─
-// Anteil (R_T − R_i)/R_T: < 10 % → 0,05; 10 bis 50 % → 0,03; > 50 % → 0,00
-function deltaUrTafel(Ri, RT) {
-  const anteil = (RT - Ri) / RT * 100;
+// Anteil R_unten/R_T: < 10 % → 0,05; 10 bis 50 % → 0,03; > 50 % → 0,00
+// R_unten = R_si + Σ R der Schichten raumseitig der Dämmschicht über der Abdichtung
+// (Schichten darüber, z. B. Kies, Vlies, und R_se zählen nicht mit). Ob R_si mitzählt: prüfbedürftig (Tafel 4.6b).
+function deltaUrTafel(Runten, RT) {
+  const anteil = Runten / RT * 100;
   const wert = anteil < 10 ? 0.05 : anteil <= 50 ? 0.03 : 0;
   return {
     wert, anteil,
-    text: `ΔU_r nach Tafel 4.6b: (R_T − R_i) / R_T = (${fmtR(RT)} − ${fmtR(Ri)}) / ${fmtR(RT)} = ${anteil.toFixed(1).replace('.', ',')} %\n` +
+    text: `ΔU_r nach Tafel 4.6b: R_unten / R_T = ${fmtR(Runten)} / ${fmtR(RT)} = ${anteil.toFixed(1).replace('.', ',')} %\n` +
           `     → ΔU_r = ${fmtDU(wert)} W/(m²K)`
   };
 }
