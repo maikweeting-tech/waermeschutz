@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rechenkern prüfen
+        run: node tests.js
+      - name: Cache-Version in sw.js hochgezählt?
+        if: github.event_name == 'pull_request'
+        run: |
+          BASIS=${{ github.event.pull_request.base.sha }}
+          ASSETS=$(grep -oP "ASSETS = \[\K[^\]]*" sw.js | grep -oP "'[^']+'" | tr -d "'" | grep -v '^\./$')
+          GEAENDERT=$(git diff --name-only "$BASIS" HEAD -- $ASSETS)
+          if [ -z "$GEAENDERT" ]; then echo "Keine gecachte Datei geändert."; exit 0; fi
+          echo "Geänderte gecachte Dateien:"; echo "$GEAENDERT"
+          if git diff "$BASIS" HEAD -- sw.js | grep -q "^+.*const CACHE"; then
+            echo "Cache-Version wurde hochgezählt."
+          else
+            echo "::error file=sw.js::Gecachte Dateien geändert, aber CACHE in sw.js nicht hochgezählt."
+            exit 1
+          fi
