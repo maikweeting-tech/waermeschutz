@@ -235,6 +235,7 @@ function onStoff(sel) {
   tr.querySelector('.s-mu').placeholder = o.mu ? '–' : 'Herst.';
   if (o.d) tr.querySelector('.s-d').value = o.d;
   tr.querySelector('.s-quelle').value = quelleText(st);
+  tr.querySelector('.s-nk').checked = !!(st && st.nk);
 }
 
 function muText(s) {
@@ -264,6 +265,7 @@ function addSchicht() {
     <td><input type="number" class="s-d" step="any" min="0" placeholder="cm"></td>
     <td><input type="number" class="s-lambda" step="any" min="0" placeholder="W/(mK)"></td>
     <td><input type="number" class="s-mu" step="any" min="0" placeholder="–"></td>
+    <td class="zentriert"><input type="checkbox" class="s-nk" title="kapillar nicht wasseraufnahmefähig (Tauwasser-Grenzwert 0,5 kg/m²)" aria-label="kapillar nicht wasseraufnahmefähig"></td>
     <td><input type="text" class="s-quelle" placeholder="Schneider …"></td>
     <td><button type="button" class="btn-del btn-icon no-print" title="Entfernen">&times;</button></td>`;
   tb.appendChild(tr);
@@ -283,7 +285,8 @@ const STANDARD = { raum:'normal', aussenseite:'luft', 'theta-i':'20', 'theta-e':
 function zustand() {
   const f = {};
   FELDER.forEach(id => { const el = $(id); f[id] = el.type === 'checkbox' ? el.checked : el.value; });
-  const s = [...$('schichten').rows].map(r => ['.typ-sel','.s-stoff','.s-name','.s-d','.s-lambda','.s-quelle','.s-mu'].map(k => r.querySelector(k).value));
+  const s = [...$('schichten').rows].map(r => [...['.typ-sel','.s-stoff','.s-name','.s-d','.s-lambda','.s-quelle','.s-mu'].map(k => r.querySelector(k).value),
+    r.querySelector('.s-nk').checked ? '1' : '']);
   return { f, s };
 }
 
@@ -303,7 +306,7 @@ function ladeZustand(z) {
   $('det-korr').open = $('lu-stufe').value !== '0' || $('bef-aktiv').checked || (nr($('delta-ur')) || 0) !== 0 || !!$('ur-schicht').value;
   $('det-inhom').open = $('inhom-aktiv').checked;
   $('schichten').innerHTML = '';
-  z.s.forEach(([typ, stoff, name, d, lam, quelle, mu]) => {
+  z.s.forEach(([typ, stoff, name, d, lam, quelle, mu, nk]) => {
     const tr = addSchicht();
     const ts = tr.querySelector('.typ-sel');
     ts.value = typ === 'luft_ruhend' ? 'luft_ruhend' : 'baustoff';
@@ -320,6 +323,9 @@ function ladeZustand(z) {
     }
     tr.querySelector('.s-quelle').value = quelle || '';
     if (mu !== undefined) tr.querySelector('.s-mu').value = mu;
+    // ältere Zustände ohne Schalter: Vorbelegung aus der Baustoffliste
+    const st = BAUSTOFFE.flatMap(g => g.stoffe).find(x => x.name === ss.value);
+    tr.querySelector('.s-nk').checked = nk === undefined ? !!(st && st.nk) : nk === '1';
   });
   if (!z.s.length) addSchicht();
 }
@@ -497,7 +503,7 @@ function leseSchichten() {
     const lambda = nr(r.querySelector('.s-lambda'));
     const quelle = r.querySelector('.s-quelle').value.trim();
     const mu = nr(r.querySelector('.s-mu'));
-    const s = { typ, name, d, lambda, quelle, mu };
+    const s = { typ, name, d, lambda, quelle, mu, nk: r.querySelector('.s-nk').checked };
     // μ-Bereich aus der Tafel nur, wenn der vorbelegte kleinere Wert nicht verändert wurde
     const st = BAUSTOFFE.flatMap(g => g.stoffe).find(x => x.name === r.querySelector('.s-stoff').value);
     if (st && st.muMax && mu === st.mu) { s.muMin = st.mu; s.muMax = st.muMax; }
@@ -1013,7 +1019,14 @@ M<sub>ev</sub> = δ<sub>0</sub> · ((p<sub>c</sub> − p<sub>i</sub>) / s<sub>d,
       F.holz.forEach(hz => {
         rw += `${esc(hz.name)}: ${Math.round(hz.anteil * 100)} % · d · ρ = ${String(hz.anteil).replace('.', ',')} · ${fmtR(hz.d)} · ${hz.rho} = ${fmtM(hz.grenze)} kg/m²\n`;
       });
-      rw += `zul. M<sub>c</sub> = min(1,0; ${F.holz.map(hz => fmtM(hz.grenze)).join('; ')}) = <span class="erg">${fmtM(F.mcGrenze)} kg/m²</span>`;
+    }
+    if (F.nk.length) {
+      rw += `\n\n<strong>Kapillar nicht wasseraufnahmefähige Schicht an der Tauwasserebene</strong>\n`;
+      rw += F.nk.map(h => `Schicht ${h.nr}: ${esc(h.name)}`).join('\n') + ` → Grenzwert 0,5 kg/m²\n`;
+    }
+    if (F.holz.length || F.nk.length) {
+      const teile = ['1,0', ...(F.nk.length ? ['0,5'] : []), ...F.holz.map(hz => fmtM(hz.grenze))];
+      rw += `zul. M<sub>c</sub> = min(${teile.join('; ')}) = <span class="erg">${fmtM(F.mcGrenze)} kg/m²</span>`;
     }
   }
 
@@ -1037,7 +1050,7 @@ M<sub>ev</sub> = δ<sub>0</sub> · ((p<sub>c</sub> − p<sub>i</sub>) / s<sub>d,
     <p class="hinweis klein">θ und p<sub>sat</sub> jeweils an der äußeren Grenzfläche der Schicht (Tauperiode).</p>
     <div class="rechenweg">${rw}</div>
     <div class="ampel ${cls}" style="margin-top:12px"><div class="licht">${sym}</div><div>${urteil}<br><small>${detail}</small></div></div>
-    ${F.tauwasser ? `<p class="hinweis klein" style="margin-top:8px">Grenzwert 0,5 kg/m², wenn die Tauwasserebene an einer kapillar nicht wasseraufnahmefähigen Schicht liegt (z.B. Folie, Mineralwolle) – bitte selbst prüfen. Holz (5 %) und Holzwerkstoffe (3 %) aus der Auswahlliste rechnet die App automatisch ein, eigene Holzbaustoffe nicht.</p>` : ''}
+    ${F.tauwasser ? `<p class="hinweis klein" style="margin-top:8px">Grenzwert 0,5 kg/m²: rechnet die App, wenn an einer Tauwasserebene eine Schicht mit Haken in Spalte „n. k.“ (kapillar nicht wasseraufnahmefähig) liegt. Vorbelegung für Folien, Bahnen, Mineralwolle und Schaumdämmstoffe – ungeprüft, bitte kontrollieren. Holz (5 %) und Holzwerkstoffe (3 %) aus der Auswahlliste rechnet die App automatisch ein, eigene Holzbaustoffe nicht.</p>` : ''}
     ${e.inhomErg ? '<p class="hinweis klein">Inhomogene Schicht: Nachweis im Gefachbereich (Baustoff aus der Schichttabelle).</p>' : ''}
     ${F.schichten.some(s => s.gruendach) ? '<div class="hinweis-box"><strong>Begrüntes Dach:</strong> Nach Schneider 26, Abschn. 3.5.2 ist das Glaser-Verfahren bei begrünten Dachkonstruktionen <strong>nicht anwendbar</strong> – Nachweis mit rechnerbasierter Simulation (DIN 4108-3, Anhang D). Die Rechnung oben dient nur zur Orientierung.</div>' : ''}
     <p class="hinweis klein"><strong>μ-Wahl nach Tafel 4.29a:</strong> Bei Stoffen mit zwei μ-Werten (z.B. 15/35) wählt die App automatisch den Wert, der die Tauwassermenge M<sub>c</sub> maximiert – vor dem Taupunkt (min), dahinter (max). Dieselben Werte gelten für die Verdunstungsperiode. Wer in der Spalte μ einen eigenen Wert einträgt, behält diesen.</p>

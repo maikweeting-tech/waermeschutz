@@ -269,3 +269,4 @@ body.einsteiger #erg-zus { order: -1; }
 .ansicht-wahl .schalter input { width: 18px; height: 18px; }
 @media (max-width: 600px) { .schritt { flex-wrap: wrap; } .schritt > .btn { margin-left: 40px; } }
 @media print { body.einsteiger .profi { display: block !important; } body.einsteiger #ergebnis:not([hidden]) { display: block; } }
+.tab td.zentriert { text-align: center; }
