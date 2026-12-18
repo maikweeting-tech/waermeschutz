@@ -373,3 +373,66 @@ function fensterBauteil(name, art, U, quelle, datumIso) {
 function bauteilListeErgaenzen(liste, b) {
   return (Array.isArray(liste) ? liste.filter(x => x.name !== b.name) : []).concat([b]);
 }
+
+// ── Sommerlicher Wärmeschutz: Sonneneintragskennwerte nach DIN 4108-2, 8.3 (Werte in SOMMER, data.js) ──
+const fmtS = v => v.toFixed(4).replace('.', ',');
+const REGION_IDX = { A: 0, B: 1, C: 2 };
+
+function bauartAusCwirk(cwirkJeAG) {
+  const g = SOMMER.bauartGrenzen;
+  return cwirkJeAG < g.leichtUnter ? 'leicht' : cwirkJeAG > g.schwerUeber ? 'schwer' : 'mittel';
+}
+function fcEintrag(id) { return SOMMER.fc.find(x => x.id === id); }
+// Spalte der Tab. 7: g ≤ 0,40 → Sonnenschutzglas, sonst nach Verglasung zwei-/dreifach
+function fcWert(id, g, verglasung) {
+  const z = fcEintrag(id);
+  if (!z) return NaN;
+  return g <= SOMMER.gSchutzglas ? z.schutzglas : (verglasung === 'zweifach' ? z.zweifach : z.dreifach);
+}
+
+// e = { nutzung:'wg'|'nwg', region:'A'|'B'|'C', bauart, nacht:'ohne'|'erhoeht'|'hoch', passiv:bool, l, t, h [m],
+//       fenster:[{ b, h [m], anzahl, orient, neigung [°], g, verglasung, fc (Tab.-7-id), gtot (Herstellerwert, optional), verschattet }] }
+function sommerNachweis(e) {
+  const S = SOMMER;
+  const tAns = Math.min(e.t, S.tiefeFaktor * e.h);
+  const AG = e.l * tAns;
+  const fen = e.fenster.filter(f => f.b > 0 && f.h > 0 && (f.anzahl ?? 1) > 0).map(f => {
+    const Aw = f.b * f.h * (f.anzahl ?? 1);
+    const geneigt = f.neigung <= S.neigungGrenze;
+    const hersteller = f.gtot > 0;
+    const Fc = hersteller ? f.gtot / f.g : fcWert(f.fc, f.g, f.verglasung);
+    const gtot = hersteller ? f.gtot : f.g * Fc;
+    const grenz6 = geneigt ? S.tab6.geneigt : (S.nordTab6.includes(f.orient) ? S.tab6.senkrechtNord : S.tab6.senkrecht);
+    return { ...f, Aw, geneigt, Fc, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc) || {}).lage,
+      nordS5: !geneigt && (S.nordS5.includes(f.orient) || !!f.verschattet), schutzglas: f.g <= S.gSchutzglas,
+      nurInfo: !hersteller && !!(fcEintrag(f.fc) || {}).nurInfo };
+  });
+  const sum = fn => fen.reduce((a, f) => a + fn(f), 0);
+  const Aw = sum(f => f.Aw), AwG = sum(f => f.AwG);
+  const fWG = Aw / AG;
+  const grenz6 = fen.length ? Math.min(...fen.map(f => f.grenz6)) : NaN;
+  const verzichtA = fWG < grenz6;
+  const ausnB = e.nutzung === 'wg' && fWG <= S.ausnahmeWG.fwgMax && fen.every(f => !S.ostSuedWest.includes(f.orient) ||
+    (f.lage === 'aussen' && f.Fc <= (f.schutzglas ? S.ausnahmeWG.fcMaxSchutzglas : S.ausnahmeWG.fcMaxG)));
+  const sVorh = AwG / AG;
+  const s1 = S.s1[e.nutzung][e.nacht][e.bauart][REGION_IDX[e.region]];
+  const s2 = S.s2[e.nutzung].a - S.s2[e.nutzung].b * fWG;
+  const s3 = Aw ? S.s3 * sum(f => f.schutzglas ? f.Aw : 0) / Aw : 0;
+  const s4 = Aw ? S.s4 * sum(f => f.geneigt ? f.Aw : 0) / Aw : 0;
+  const s5 = Aw ? S.s5 * sum(f => f.nordS5 ? f.Aw : 0) / Aw : 0;
+  const s6 = e.passiv ? S.s6[e.bauart] : 0;
+  const sZul = s1 + s2 + s3 + s4 + s5 + s6;
+  const sumAg = sum(f => f.Aw * f.g);
+  return { tAns, tBegrenzt: tAns < e.t, AG, fenster: fen, Aw, fWG, grenz6, verzichtA, ausnB,
+    nachweisNoetig: !verzichtA && !ausnB, sVorh, s: [s1, s2, s3, s4, s5, s6], sZul,
+    ok: sVorh <= sZul, ausnutzung: sVorh / sZul, sZulNichtPositiv: sZul <= 0,
+    fcErf: sZul > 0 && sumAg > 0 ? sZul * AG / sumAg : NaN,
+    nurInfoFc: fen.some(f => f.nurInfo) };
+}
+// Variantenvergleich: gleicher Raum, alle Fenster mit derselben Sonnenschutzvorrichtung (Herstellerwerte g_tot entfallen)
+function sommerVarianten(e, fcIds) {
+  return fcIds.map(id => {
+    const r = sommerNachweis({ ...e, fenster: e.fenster.map(f => ({ ...f, fc: id, gtot: undefined })) });
+    return { id, text: fcEintrag(id).text, sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung };
+  });
+}

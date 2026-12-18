@@ -1,0 +1,116 @@
+'use strict';
+/* Sommerlicher Wärmeschutz – Oberfläche (Rechenkern: sommerNachweis in calc.js, Werte: SOMMER in data.js) */
+(() => {
+  const $ = id => document.getElementById(id);
+  const zahl = v => parseFloat(String(v).replace(',', '.'));
+  const pz = v => (v * 100).toFixed(1).replace('.', ',') + ' %';
+  const f2 = v => v.toFixed(2).replace('.', ',');
+  const escS = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fcOpt = (nurNachweis) => SOMMER.fc.filter(z => !nurNachweis || !z.nurInfo)
+    .map(z => `<option value="${z.id}">${escS(z.text)} (Z. ${z.zeile})</option>`).join('');
+  const orOpt = SOMMER.orient.map(o => `<option${o === 'S' ? ' selected' : ''}>${o}</option>`).join('');
+
+  function zeile(f = {}) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><select class="so-or">${orOpt}</select></td>
+      <td><input type="number" class="so-neig" value="${f.neigung ?? 90}" step="any" min="0" max="90" style="width:62px"></td>
+      <td><input type="number" class="so-b" value="${f.b ?? ''}" step="any" min="0" style="width:68px"></td>
+      <td><input type="number" class="so-h" value="${f.h ?? ''}" step="any" min="0" style="width:68px"></td>
+      <td><input type="number" class="so-n" value="${f.anzahl ?? 1}" step="1" min="0" style="width:52px"></td>
+      <td><input type="number" class="so-g" value="${f.g ?? 0.50}" step="any" min="0" max="1" style="width:62px"></td>
+      <td><select class="so-vg" style="min-width:72px"><option value="dreifach">3-fach</option><option value="zweifach">2-fach</option></select></td>
+      <td><select class="so-fc" style="min-width:180px;font-size:.82rem">${fcOpt(true)}</select></td>
+      <td><input type="number" class="so-gtot" step="any" min="0" max="1" placeholder="–" style="width:62px"></td>
+      <td><input type="checkbox" class="so-vs"></td>
+      <td><button type="button" class="btn so-weg" title="Zeile löschen">✕</button></td>`;
+    if (f.orient) tr.querySelector('.so-or').value = f.orient;
+    if (f.fc) tr.querySelector('.so-fc').value = f.fc;
+    tr.querySelector('.so-weg').addEventListener('click', () => tr.remove());
+    $('so-fenster').appendChild(tr);
+  }
+
+  function lese() {
+    const cw = zahl($('so-cwirk').value);
+    const fenster = [...$('so-fenster').rows].map(tr => {
+      const q = c => tr.querySelector(c);
+      return { orient: q('.so-or').value, neigung: zahl(q('.so-neig').value), b: zahl(q('.so-b').value), h: zahl(q('.so-h').value),
+        anzahl: zahl(q('.so-n').value), g: zahl(q('.so-g').value), verglasung: q('.so-vg').value, fc: q('.so-fc').value,
+        gtot: zahl(q('.so-gtot').value) || undefined, verschattet: q('.so-vs').checked };
+    });
+    return { nutzung: $('so-nutzung').value, region: $('so-region').value, nacht: $('so-nacht').value, passiv: $('so-passiv').checked,
+      bauart: cw > 0 ? bauartAusCwirk(cw) : $('so-bauart').value, cwirk: cw > 0 ? cw : null,
+      l: zahl($('so-l').value), t: zahl($('so-t').value), h: zahl($('so-hr').value), fenster };
+  }
+
+  function fehlt(e) {
+    const m = [];
+    if (!(e.l > 0) || !(e.t > 0) || !(e.h > 0)) m.push('Raummaße l, t und h angeben.');
+    const gueltig = e.fenster.filter(f => f.b > 0 && f.h > 0 && f.anzahl > 0);
+    if (!gueltig.length) m.push('Mindestens ein Fenster mit Breite und Höhe angeben.');
+    if (gueltig.some(f => !(f.g > 0 && f.g <= 1) || !(f.neigung >= 0 && f.neigung <= 90))) m.push('g-Wert (0…1) und Neigung (0…90°) prüfen.');
+    if (gueltig.some(f => f.gtot && f.gtot > f.g)) m.push('Herstellerwert g_tot darf nicht größer als g sein.');
+    return m;
+  }
+
+  function berechne() {
+    const e = lese(), m = fehlt(e), out = $('so-ergebnis');
+    out.hidden = false;
+    if (m.length) { out.innerHTML = `<div class="hinweis-box">${m.map(escS).join('<br>')}</div>`; return; }
+    const r = sommerNachweis(e);
+    const reg = { A: 'A sommerkühl', B: 'B gemäßigt', C: 'C sommerheiß' }[e.region];
+    const fz = r.fenster.map((f, i) => `<tr><td>${i + 1}</td><td>${f.orient}</td><td class="zahl">${f.neigung}</td>
+      <td class="zahl">${f2(f.Aw)}</td><td class="zahl">${f2(f.g)}</td><td class="zahl">${f2(f.Fc)}${f.gtot && e.fenster[i] && e.fenster[i].gtot ? ' (Herst.)' : ''}</td>
+      <td class="zahl">${fmtS(f.gtot)}</td><td class="zahl">${fmtS(f.AwG)}</td><td class="zahl">${pz(f.grenz6)}</td></tr>`).join('');
+    const sName = ['S1 Nachtlüftung, Bauart, Region', 'S2 Fensterflächenanteil', 'S3 Sonnenschutzglas', 'S4 Fensterneigung ≤ 60°', 'S5 Nord-/verschattete Fenster', 'S6 passive Kühlung'];
+    const nachweisText = r.nachweisNoetig ? 'Nachweis nach 8.3 erforderlich'
+      : r.verzichtA ? `Kein Nachweis erforderlich: f_WG = ${pz(r.fWG)} < ${pz(r.grenz6)} (8.2.2 a, Tab. 6)`
+      : 'Kein Nachweis erforderlich: Ausnahme Wohngebäude 8.2.2 b) erfüllt';
+    const varianten = sommerVarianten(e, ['ohne', 'innen_hell', 'rollladen_34', 'raffstore_45']);
+    out.innerHTML = `
+      <h3>Ergebnis sommerlicher Wärmeschutz</h3>
+      <p><span class="badge ${r.ok ? 'ok' : 'nok'}">${r.ok ? '✓ S_vorh ≤ S_zul – erfüllt' : '✗ S_vorh > S_zul – nicht erfüllt'}</span>
+         &nbsp;${escS(nachweisText)}</p>
+      ${r.sZulNichtPositiv ? '<div class="hinweis-box">S_zul ≤ 0: Mit diesen Randbedingungen kann das Tabellenverfahren nicht erfüllt werden. Fensterfläche, Nachtlüftung oder Bauart ändern oder thermische Simulation (8.4).</div>' : ''}
+      ${r.nurInfoFc ? '<div class="hinweis-box">Gewählter F_c ist nach Tab. 7 Fußnote e nur informativ.</div>' : ''}
+      <div class="tabwrap"><table class="tab">
+        <tr><th>Größe</th><th class="zahl">Wert</th><th>Rechenweg</th></tr>
+        <tr><td>anzusetzende Raumtiefe t</td><td class="zahl">${f2(r.tAns)} m</td><td>min(t; 3 · h)${r.tBegrenzt ? ' – begrenzt' : ''}</td></tr>
+        <tr><td>Nettogrundfläche A_G</td><td class="zahl">${f2(r.AG)} m²</td><td>l · t = ${f2(e.l)} · ${f2(r.tAns)}</td></tr>
+        <tr><td>Fensterfläche ΣA_w</td><td class="zahl">${f2(r.Aw)} m²</td><td>lichtes Rohbaumaß</td></tr>
+        <tr><td>f_WG</td><td class="zahl">${pz(r.fWG)}</td><td>ΣA_w / A_G; Grenzwert Tab. 6: ${pz(r.grenz6)}</td></tr>
+        <tr><td>Bauart</td><td class="zahl">${e.bauart}</td><td>${e.cwirk ? 'aus C_wirk/A_G = ' + f2(e.cwirk) + ' Wh/(m²K)' : 'gewählt'}</td></tr>
+        <tr><td><b>S_vorh</b></td><td class="zahl"><b>${fmtS(r.sVorh)}</b></td><td>Σ(A_w · g_tot) / A_G</td></tr>
+        ${r.s.map((v, i) => `<tr><td>${sName[i]}</td><td class="zahl">${fmtS(v)}</td><td>${i === 0 ? (e.nutzung === 'wg' ? 'Wohngeb.' : 'Nichtwohngeb.') + ', Region ' + reg : ''}</td></tr>`).join('')}
+        <tr class="kontrolle"><td>S_zul = ΣS_x</td><td class="zahl">${fmtS(r.sZul)}</td><td>Ausnutzung ${r.sZul > 0 ? pz(r.ausnutzung) : '–'}</td></tr>
+        <tr><td>erforderlicher F_c (alle Fenster gleich)</td><td class="zahl">${isNaN(r.fcErf) ? '–' : f2(r.fcErf)}</td><td>S_zul · A_G / Σ(A_w · g)</td></tr>
+      </table></div>
+      <h3>Fenster</h3>
+      <div class="tabwrap"><table class="tab">
+        <tr><th>Nr</th><th>Orient.</th><th class="zahl">Neig. °</th><th class="zahl">A_w m²</th><th class="zahl">g</th><th class="zahl">F_c</th><th class="zahl">g_tot</th><th class="zahl">A_w·g_tot</th><th class="zahl">Tab. 6</th></tr>${fz}
+      </table></div>
+      <h3>Variantenvergleich Sonnenschutz (alle Fenster gleich)</h3>
+      <div class="tabwrap"><table class="tab">
+        <tr><th>Sonnenschutz (Tab. 7)</th><th class="zahl">S_vorh</th><th class="zahl">S_zul</th><th class="zahl">Ausnutzung</th><th>Ergebnis</th></tr>
+        ${varianten.map(v => `<tr><td>${escS(v.text)}</td><td class="zahl">${fmtS(v.sVorh)}</td><td class="zahl">${fmtS(v.sZul)}</td><td class="zahl">${v.sZul > 0 ? pz(v.ausnutzung) : '–'}</td><td><span class="badge ${v.ok ? 'ok' : 'nok'}">${v.ok ? 'erfüllt' : 'nicht erfüllt'}</span></td></tr>`).join('')}
+      </table></div>
+      <p class="hinweis">Tabellenwerte nach ${escS(SOMMER.quelle)} – ${SOMMER.geprueft ? 'geprüft am ' + SOMMER.geprueft : '<b>noch nicht gegen Norm / Schneider geprüft</b>'}.
+        Nicht enthalten: bauliche Verschattung F_s, thermische Simulation (8.4), DIN 4108-2:2026-05.</p>`;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!$('sec-sommer')) return;
+    zeile({ orient: 'S', b: '', h: '' });
+    $('so-plus').addEventListener('click', () => zeile());
+    $('so-calc').addEventListener('click', berechne);
+    $('so-beispiel').addEventListener('click', () => {
+      Object.entries({ 'so-nutzung': 'wg', 'so-region': 'C', 'so-bauart': 'mittel', 'so-nacht': 'erhoeht', 'so-l': '6.00', 'so-t': '5.00', 'so-hr': '2.60', 'so-cwirk': '' })
+        .forEach(([k, v]) => { $(k).value = v; });
+      $('so-passiv').checked = false;
+      $('so-fenster').innerHTML = '';
+      zeile({ orient: 'S', neigung: 90, b: 3.20, h: 2.50, g: 0.50, fc: 'raffstore_45' });
+      zeile({ orient: 'W', neigung: 90, b: 1.25, h: 2.40, g: 0.50, fc: 'raffstore_45' });
+      berechne();
+    });
+  });
+})();

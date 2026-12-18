@@ -383,3 +383,61 @@ const GLASER = {
   delta0: 2.0e-10,       // Wasserdampf-Diffusionsleitkoeffizient der Luft [kg/(m·s·Pa)] – Z (Abschn. 3.2)
   mcMax: 1.0, mcMaxNichtKapillar: 0.5
 };
+
+// ── Sommerlicher Wärmeschutz – Sonneneintragskennwertverfahren DIN 4108-2:2013-02, Abschn. 8.3 ──
+// Quelle: Z – abgeschrieben aus den Unterrichtsunterlagen des Nutzers (Sommerlicher_Waermeschutz_Begleitskript.docx
+// und Nachweis.xlsx, Blatt „Tabellenwerte“), die selbst DIN 4108-2:2013-02, Tab. 6 bis 8 wiedergeben.
+// NICHT gegen den Normtext geprüft → geprueft leer. Gegen DIN 4108-2:2013-02 / Schneider 26 prüfen, dann Datum setzen.
+// DIN 4108-2:2026-05 (u. a. erweiterte F_c-Tabelle) ist NICHT eingearbeitet.
+const SOMMER = {
+  ausgabe: '2013-02',
+  quelle: 'DIN 4108-2:2013-02, Abschn. 8, Tab. 6–8 (Abschrift aus Begleitskript/Nachweis.xlsx)',
+  q: 'Z',
+  geprueft: '',
+  // Tab. 6 – Grenzwerte f_WG für den Verzicht auf den Nachweis (8.2.2 a); mehrere Fenster → kleinster Wert
+  tab6: { senkrecht: 0.10, senkrechtNord: 0.15, geneigt: 0.07 },
+  neigungGrenze: 60,         // Neigung ≤ 60° gegen die Horizontale = geneigtes Fenster (Tab. 6, S4)
+  tiefeFaktor: 3,            // anzusetzende Raumtiefe ≤ 3 · lichte Raumhöhe (8.2.4 a)
+  // Orientierungen: Nord für S5 (N, NO, NW; Neigung > 60°); Nord für Tab. 6 Zeile 2 nur N (Annahme A15 der Unterlagen)
+  orient: ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'],
+  nordS5: ['N', 'NO', 'NW'],
+  nordTab6: ['N'],
+  ostSuedWest: ['O', 'SO', 'S', 'SW', 'W'],
+  // 8.2.2 b – Verzicht bei Wohngebäuden
+  ausnahmeWG: { fwgMax: 0.35, fcMaxG: 0.30, fcMaxSchutzglas: 0.35 },
+  gSchutzglas: 0.40,         // g ≤ 0,40 = Sonnenschutzglas (Tab. 7 Spalte, S3)
+  // Tab. 7 – Anhaltswerte F_c; Spalten: zweifach / dreifach (g > 0,40), schutzglas (g ≤ 0,40, zweifach)
+  // nurInfo: Fußnote e – nicht für den Nachweis verwenden
+  fc: [
+    { id: 'ohne',       zeile: '1',     lage: 'ohne',  text: 'ohne Sonnenschutzvorrichtung',                                  zweifach: 1.00, dreifach: 1.00, schutzglas: 1.00 },
+    { id: 'innen_weiss', zeile: '2.1',  lage: 'innen', text: 'innen/zw. Scheiben: weiß, hoch reflektierend, geringe Transparenz', zweifach: 0.65, dreifach: 0.70, schutzglas: 0.65 },
+    { id: 'innen_hell', zeile: '2.2',   lage: 'innen', text: 'innen/zw. Scheiben: helle Farben oder geringe Transparenz',      zweifach: 0.75, dreifach: 0.80, schutzglas: 0.75 },
+    { id: 'innen_dunkel', zeile: '2.3', lage: 'innen', text: 'innen/zw. Scheiben: dunkle Farben oder höhere Transparenz',      zweifach: 0.90, dreifach: 0.90, schutzglas: 0.85 },
+    { id: 'rollladen_34', zeile: '3.1.1', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, ¾ geschlossen',             zweifach: 0.35, dreifach: 0.30, schutzglas: 0.30 },
+    { id: 'rollladen_zu', zeile: '3.1.2', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, geschlossen',               zweifach: 0.15, dreifach: 0.10, schutzglas: 0.10, nurInfo: true },
+    { id: 'raffstore_45', zeile: '3.2.1', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 45°',         zweifach: 0.30, dreifach: 0.25, schutzglas: 0.25 },
+    { id: 'raffstore_10', zeile: '3.2.2', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 10°',         zweifach: 0.20, dreifach: 0.15, schutzglas: 0.15, nurInfo: true },
+    { id: 'markise_par', zeile: '3.3',  lage: 'aussen', text: 'außen: Markise, parallel zur Verglasung',                      zweifach: 0.30, dreifach: 0.25, schutzglas: 0.25 },
+    { id: 'vordach',    zeile: '3.4',   lage: 'aussen', text: 'außen: Vordächer, Markisen allgemein, freistehende Lamellen',  zweifach: 0.55, dreifach: 0.50, schutzglas: 0.50 }
+  ],
+  // Tab. 8 – S1 [nutzung][nachtlüftung][bauart] = [Region A, B, C]
+  s1: {
+    wg: {
+      ohne:   { leicht: [0.071, 0.056, 0.041], mittel: [0.080, 0.067, 0.054], schwer: [0.087, 0.074, 0.061] },
+      erhoeht: { leicht: [0.098, 0.088, 0.078], mittel: [0.114, 0.103, 0.092], schwer: [0.125, 0.113, 0.101] },
+      hoch:   { leicht: [0.128, 0.117, 0.105], mittel: [0.160, 0.152, 0.143], schwer: [0.181, 0.171, 0.160] }
+    },
+    nwg: {
+      ohne:   { leicht: [0.013, 0.007, 0.000], mittel: [0.020, 0.013, 0.006], schwer: [0.025, 0.018, 0.011] },
+      erhoeht: { leicht: [0.071, 0.060, 0.048], mittel: [0.089, 0.081, 0.072], schwer: [0.101, 0.092, 0.083] },
+      hoch:   { leicht: [0.090, 0.082, 0.074], mittel: [0.135, 0.124, 0.113], schwer: [0.170, 0.158, 0.145] }
+    }
+  },
+  s2: { wg: { a: 0.060, b: 0.231 }, nwg: { a: 0.030, b: 0.115 } },   // S2 = a − b · f_WG
+  s3: 0.03,                  // · A_w(g ≤ 0,40) / A_w,ges
+  s4: -0.035,                // · A_w,neig / A_w,ges
+  s5: 0.10,                  // · A_w,nord / A_w,ges
+  s6: { leicht: 0.02, mittel: 0.04, schwer: 0.06 },   // passive Kühlung
+  // Bauart aus C_wirk/A_G [Wh/(m²K)]: leicht < 50, mittel 50…130, schwer > 130 (Tab. 8 Fußnote b)
+  bauartGrenzen: { leichtUnter: 50, schwerUeber: 130 }
+};

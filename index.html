@@ -30,6 +30,7 @@
     <button type="button" data-sprung="erg-nachweise" data-erg="1">Nachweise</button>
     <button type="button" data-sprung="erg-glaser" data-erg="1">Glaser</button>
     <button type="button" data-sprung="sec-aufgabe">Übergeben</button>
+    <button type="button" data-sprung="sec-sommer">Sommer</button>
   </nav>
   <select class="sprung-wahl" id="sprung-wahl" aria-label="Springen zu"></select>
 </header>
@@ -251,6 +252,36 @@
   <!-- ── Ergebnisse ───────────────────────────── -->
   <div id="ergebnis" hidden></div>
 
+  <!-- ── Sommerlicher Wärmeschutz (DIN 4108-2, 8.3) ── -->
+  <section class="karte" id="sec-sommer">
+    <h2>Sommerlicher Wärmeschutz <span class="hinweis">(DIN 4108-2:2013-02, 8.3 – kritischer Raum)</span></h2>
+    <p class="hinweis">Sonneneintragskennwertverfahren: S<sub>vorh</sub> ≤ S<sub>zul</sub>. Tabellenwerte noch ungeprüft – gegen Norm / Schneider Bautabellen prüfen.
+      <button type="button" class="btn" id="so-beispiel">Beispiel laden</button></p>
+    <div class="reihe drei">
+      <label class="feld">Nutzung<select id="so-nutzung"><option value="wg">Wohngebäude</option><option value="nwg">Nichtwohngebäude</option></select></label>
+      <label class="feld">Sommerklimaregion (Bild 1)<select id="so-region"><option value="A">A sommerkühl</option><option value="B" selected>B gemäßigt</option><option value="C">C sommerheiß</option></select></label>
+      <label class="feld">Nachtlüftung<select id="so-nacht"><option value="ohne">ohne</option><option value="erhoeht">erhöht (n ≥ 2 h⁻¹)</option><option value="hoch">hoch (n ≥ 5 h⁻¹)</option></select></label>
+    </div>
+    <div class="reihe drei">
+      <label class="feld">Bauart<select id="so-bauart"><option value="leicht">leicht</option><option value="mittel">mittel</option><option value="schwer">schwer</option></select></label>
+      <label class="feld">oder C<sub>wirk</sub>/A<sub>G</sub> <span class="einheit-label">[Wh/(m²K)]</span><input type="number" id="so-cwirk" step="any" min="0" placeholder="optional"></label>
+      <label class="feld">Passive Kühlung (S6)<input type="checkbox" id="so-passiv"></label>
+    </div>
+    <div class="reihe drei">
+      <label class="feld">Raumbreite l (licht) <span class="einheit-label">[m]</span><input type="number" id="so-l" step="any" min="0"></label>
+      <label class="feld">Raumtiefe t (licht) <span class="einheit-label">[m]</span><input type="number" id="so-t" step="any" min="0"></label>
+      <label class="feld">lichte Raumhöhe h <span class="einheit-label">[m]</span><input type="number" id="so-hr" step="any" min="0"></label>
+    </div>
+    <div class="tabwrap"><table class="tab">
+      <thead><tr><th>Orient.</th><th>Neig. [°]</th><th>b [m]</th><th>h [m]</th><th>Anz.</th><th>g</th><th>Glas</th><th>Sonnenschutz (Tab. 7)</th><th>g<sub>tot</sub> Herst.</th><th>dauernd verschattet</th><th></th></tr></thead>
+      <tbody id="so-fenster"></tbody>
+    </table></div>
+    <p class="hinweis">Fenstermaße = lichtes Rohbaumaß (Bild 2). Neigung gegen die Horizontale, 90° = senkrecht. g<sub>tot</sub> vom Hersteller ersetzt g · F<sub>c</sub>.</p>
+    <button type="button" class="btn" id="so-plus">+ Fenster</button>
+    <button type="button" class="btn btn-primaer" id="so-calc">Sommerlichen Wärmeschutz berechnen</button>
+    <div id="so-ergebnis" hidden></div>
+  </section>
+
 </main>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -259,5 +290,6 @@
 <script src="calc.js"></script>
 <script src="begriffe.js"></script>
 <script src="app.js"></script>
+<script src="sommer.js"></script>
 </body>
 </html>
