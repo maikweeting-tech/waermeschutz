@@ -343,7 +343,11 @@ pruefe('Excel-Abgleich: S_zul ≤ 0 wird gemeldet, F_c,erf entfällt', [sx.sZulN
 const st1 = sommerNachweis({ ...raumBsp, l: 4.00, t: 9.00, h: 2.50 });
 pruefe('Sommer: tiefer Raum t_ans = 3 · 2,50 = 7,50', [st1.tBegrenzt, fmtS(st1.tAns), fmtS(st1.AG)].join(' '), 'true 7,5000 30,0000');
 const sg = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: 0.35, verglasung: 'zweifach' })] });
-pruefe('Sommer: g ≤ 0,40 → Spalte Sonnenschutzglas, F_c 0,25, S3 = 0,03', [sg.fenster[0].Fc, fmtS(sg.s[2])].join(' '), '0.25 0,0300');
+pruefe('Sommer: g ≤ 0,40 → Spalte Sonnenschutzglas, Raffstore F_c 0,30 (Tafel 10.11), S3 = 0,03', [sg.fenster[0].Fc, fmtS(sg.s[2])].join(' '), '0.3 0,0300');
+pruefe('Tafel 10.11: Raffstore 45° bei g > 0,40 zweifach = 0,25', fcWert('raffstore_45', 0.60, 'zweifach'), 0.25);
+pruefe('Tafel 10.11: innen dunkel – Schutzglas 0,90 / dreifach 0,90 / zweifach 0,85', [fcWert('innen_dunkel', 0.35, 'zweifach'), fcWert('innen_dunkel', 0.5, 'dreifach'), fcWert('innen_dunkel', 0.6, 'zweifach')].join('/'), '0.9/0.9/0.85');
+pruefe('Tafel 10.11: Rollladen ¾ – Schutzglas 0,35 / dreifach 0,30 / zweifach 0,30', [fcWert('rollladen_34', 0.35, 'zweifach'), fcWert('rollladen_34', 0.5, 'dreifach'), fcWert('rollladen_34', 0.6, 'zweifach')].join('/'), '0.35/0.3/0.3');
+pruefe('Tafel 10.12 Fn. 6: Nordfenster mit F_s 0,80 → S5 = 0', fmtS(sommerNachweis({ ...raumBsp, fenster: [fen('N', 90, 2.00, 2.00, 'ohne', { fs: 0.80 })] }).s[4]), '0,0000');
 const sh = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: 0.60, gtot: 0.15 })] });
 pruefe('Sommer: Herstellerwert g_tot 0,15 → S_vorh = 4 · 0,15 / 30 = 0,0200', [fmtS(sh.sVorh), sh.fenster[0].Fc.toFixed(2)].join(' '), '0,0200 0.25');
 const sv = sommerNachweis({ ...raumBsp, fenster: [fen('O', 90, 2.00, 2.00, 'ohne', { verschattet: true }), fen('NO', 90, 2.00, 2.00, 'ohne')] });
@@ -367,7 +371,7 @@ pruefe('F_s: Standard ohne Eingabe = 1', sb.fenster[0].Fs, 1);
 pruefe('F_s bleibt im Variantenvergleich: ohne = (3,20 + 1,50)/30', fmtS(sommerVarianten(raumFs, ['ohne'])[0].sVorh), '0,1567');
 const shf = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'ohne', { g: 0.60, gtot: 0.15, fs: 0.50 })] });
 pruefe('F_s mit Herstellerwert: 4 · 0,15 · 0,50 / 30 = 0,0100', fmtS(shf.sVorh), '0,0100');
-pruefe('F_s: Wert in SOMMER als G markiert, ungeprüft', [SOMMER.fs.q, SOMMER.fs.geprueft].join('|'), 'G|');
+pruefe('F_s: Quelle Schneider Tafel 10.12 Fn. 6 (Z), ungeprüft', [SOMMER.fs.q, SOMMER.fs.geprueft].join('|'), 'Z|');
 const sdg = sommerDiagramm(vb, sb.sZul);
 pruefe('Diagramm: y bis 0,1833 · 1,1 = 0,2017 → Teilung 0,05, Achse 0 … 0,25', [sdg.schritt, sdg.yMin, sdg.yMax, sdg.ticks.length].join('|'), '0.05|0|0.25|6');
 pruefe('Diagramm: Säulen grün/rot nach S_vorh ≤ S_zul', sdg.saeulen.map(x => x.ok).join(','), 'false,false,true');
@@ -380,6 +384,15 @@ pruefe('Ausgabe: 2013-02 ausdrücklich = gleiches S_zul 0,0673', fmtS(sommerNach
 pruefe('Ausgabe 2026-05: Werte fehlen → keine Rechnung', sommerNachweis({ ...raumBsp, ausgabe: '2026-05' }).werteFehlen, true);
 pruefe('Ausgabe 2026-05: Variantenvergleich leer', sommerVarianten({ ...raumBsp, ausgabe: '2026-05' }, ['ohne']).length, 0);
 pruefe('Ausgabe 2026-05: Datensatz bewusst leer (keine Werte aus dem Gedächtnis)', SOMMER_AUSGABEN['2026-05'], null);
+
+// ── Glasarten Schneider Tafel 10.46b ──
+pruefe('Tafel 10.46b: 16 Glasarten', GLAS_G.typen.length, 16);
+pruefe('Tafel 10.46b: 3-fach WSG U_g 0,7 → g 0,50, Spalte dreifach', [glasAuswahl('glas:wsg3_07').g, glasAuswahl('glas:wsg3_07').verglasung].join('|'), '0.5|dreifach');
+pruefe('Tafel 10.46b: 2-fach WSG U_g 1,1 → g 0,60, τ_e 0,52', [glasAuswahl('glas:wsg2_11').g, glasAuswahl('glas:wsg2_11').typ.tauE].join('|'), '0.6|0.52');
+pruefe('Tafel 10.46b: Sonnenschutzglas 3-fach 0,7 → g 0,24 ≤ 0,40', glasAuswahl('glas:ssg3_07_24').g <= SOMMER.gSchutzglas, true);
+pruefe('Glasauswahl „von Hand“ liefert kein g', [glasAuswahl('zweifach').g, glasAuswahl('zweifach').verglasung].join('|'), '|zweifach');
+const sGlas = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: glasAuswahl('glas:ssg2_12_25').g, verglasung: 'zweifach' })] });
+pruefe('Sonnenschutzglas 2-fach g 0,25 + Raffstore: F_c 0,30 (Spalte g ≤ 0,40), S_vorh = 4 · 0,25 · 0,30 / 30 = 0,0100', [sGlas.fenster[0].Fc, fmtS(sGlas.sVorh)].join(' '), '0.3 0,0100');
 
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
 for (const f of ['app.js', 'sommer.js', 'sw.js', 'skizzen.js']) {

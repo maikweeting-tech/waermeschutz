@@ -413,7 +413,8 @@ function sommerNachweis(e) {
     const gtot = (hersteller ? f.gtot : f.g * Fc) * Fs;
     const grenz6 = geneigt ? S.tab6.geneigt : (S.nordTab6.includes(f.orient) ? S.tab6.senkrechtNord : S.tab6.senkrecht);
     return { ...f, Aw, geneigt, Fc, Fs, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc, S) || {}).lage,
-      nordS5: !geneigt && (S.nordS5.includes(f.orient) || !!f.verschattet), schutzglas: f.g <= S.gSchutzglas,
+      nordS5: !geneigt && !(Fs < 1) && (S.nordS5.includes(f.orient) || !!f.verschattet),   // mit F_s: S5 = 0 (Tafel 10.12 Fn. 6)
+      schutzglas: f.g <= S.gSchutzglas,
       nurInfo: !hersteller && !!(fcEintrag(f.fc, S) || {}).nurInfo };
   });
   const sum = fn => fen.reduce((a, f) => a + fn(f), 0);
@@ -455,6 +456,12 @@ function sommerAchse(yMinW, yMaxW) {
   const ticks = [];
   for (let t = yMinR; t <= yMax + 1e-9; t += schritt) ticks.push(Math.round(t * 1e6) / 1e6);
   return { yMin: yMinR, yMax, schritt, ticks };
+}
+// Glasart aus Tafel 10.46b: Auswahlwert 'dreifach' / 'zweifach' (g von Hand) oder 'glas:<id>' → { verglasung, g | null }
+function glasAuswahl(wert) {
+  if (!String(wert).startsWith('glas:')) return { verglasung: wert, g: null, typ: null };
+  const t = GLAS_G.typen.find(x => x.id === wert.slice(5));
+  return t ? { verglasung: t.verglasung, g: t.g, typ: t } : { verglasung: 'dreifach', g: null, typ: null };
 }
 // Diagrammdaten: Säulen S_vorh je Variante, S_zul als Linie
 function sommerDiagramm(varianten, sZul) {
