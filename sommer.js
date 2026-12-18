@@ -152,7 +152,7 @@
         ${varianten.map(v => `<tr><td>${escS(v.text)}</td><td class="zahl">${fmtS(v.sVorh)}</td><td class="zahl">${fmtS(v.sZul)}</td><td class="zahl">${v.sZul > 0 ? pz(v.ausnutzung) : '–'}</td><td><span class="badge ${v.ok ? 'ok' : 'nok'}">${v.ok ? 'erfüllt' : 'nicht erfüllt'}</span></td></tr>`).join('')}
       </table></div>
       <p class="hinweis">Tabellenwerte nach ${escS(r.quelle)} – ${r.geprueft ? 'geprüft am ' + r.geprueft : '<b>noch nicht gegen Norm / Schneider geprüft</b>'}.
-        F_s: direkte Eingabe, Quelle ${escS(SOMMER.fs.quelle)} – prüfbedürftig. Nicht enthalten: thermische Simulation (8.4).</p>`;
+        F_s: direkte Eingabe, Quelle ${escS(SOMMER.fs.quelle)}. Nicht enthalten: thermische Simulation (8.4).</p>`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

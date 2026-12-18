@@ -400,7 +400,7 @@ const GLASER = {
 // DIN 4108-2:2026-05 (u. a. erweiterte F_c-Tabelle) ist NICHT eingearbeitet.
 const SOMMER = {
   ausgabe: '2013-02',
-  quelle: 'DIN 4108-2:2013-02, Abschn. 8, Tab. 6–8 (Abschrift aus Begleitskript/Nachweis.xlsx)',
+  quelle: 'DIN 4108-2:2013-02, Abschn. 8, Tab. 6–8; Schneider Bautabellen S. 10.10–10.13, Tafel 10.10c, 10.11, 10.12',
   q: 'Z',
   geprueft: '',
   // Tab. 6 – Grenzwerte f_WG für den Verzicht auf den Nachweis (8.2.2 a); mehrere Fenster → kleinster Wert
@@ -415,22 +415,25 @@ const SOMMER = {
   // 8.2.2 b – Verzicht bei Wohngebäuden
   ausnahmeWG: { fwgMax: 0.35, fcMaxG: 0.30, fcMaxSchutzglas: 0.35 },
   // Bauliche Verschattung F_s (Überhänge, Seitenblenden): direkte Eingabe je Fenster, g_tot = g · F_c · F_s.
-  // G – Annahme: DIN 4108-2:2013-02, 8.3.2 verweist für F_s auf DIN V 18599-2 – gegen Normtext prüfen.
-  fs: { standard: 1.0, quelle: 'DIN 4108-2:2013-02, 8.3.2 → DIN V 18599-2 (Verweis aus dem Gedächtnis)', q: 'G', geprueft: '' },
+  // Z – Schneider Tafel 10.12, Fußnote 6: F_s-Werte nach DIN V 18599-2 (12.2011); für diese Fenster ist S5 = 0 zu setzen.
+  // (Fußnote im Foto teils unscharf – Wortlaut am Buch prüfen.)
+  fs: { standard: 1.0, quelle: 'Schneider Tafel 10.12 Fn. 6 → DIN V 18599-2 (12.2011); mit F_s: S5 = 0', q: 'Z', geprueft: '' },
   gSchutzglas: 0.40,         // g ≤ 0,40 = Sonnenschutzglas (Tab. 7 Spalte, S3)
   // Tab. 7 – Anhaltswerte F_c; Spalten: zweifach / dreifach (g > 0,40), schutzglas (g ≤ 0,40, zweifach)
+  // Z – Schneider Bautabellen, Tafel 10.11 (S. 10.11), am 18.12.2026 Zahl für Zahl abgeglichen (Foto des Nutzers).
+  // Korrektur 18.12.2026: Spalten „g ≤ 0,40 zweifach“ und „g > 0,40 zweifach“ waren aus der Excel-Mappe vertauscht übernommen.
   // nurInfo: Fußnote e – nicht für den Nachweis verwenden
   fc: [
     { id: 'ohne',       zeile: '1',     lage: 'ohne',  text: 'ohne Sonnenschutzvorrichtung',                                  zweifach: 1.00, dreifach: 1.00, schutzglas: 1.00 },
     { id: 'innen_weiss', zeile: '2.1',  lage: 'innen', text: 'innen/zw. Scheiben: weiß, hoch reflektierend, geringe Transparenz', zweifach: 0.65, dreifach: 0.70, schutzglas: 0.65 },
     { id: 'innen_hell', zeile: '2.2',   lage: 'innen', text: 'innen/zw. Scheiben: helle Farben oder geringe Transparenz',      zweifach: 0.75, dreifach: 0.80, schutzglas: 0.75 },
-    { id: 'innen_dunkel', zeile: '2.3', lage: 'innen', text: 'innen/zw. Scheiben: dunkle Farben oder höhere Transparenz',      zweifach: 0.90, dreifach: 0.90, schutzglas: 0.85 },
-    { id: 'rollladen_34', zeile: '3.1.1', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, ¾ geschlossen',             zweifach: 0.35, dreifach: 0.30, schutzglas: 0.30 },
-    { id: 'rollladen_zu', zeile: '3.1.2', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, geschlossen',               zweifach: 0.15, dreifach: 0.10, schutzglas: 0.10, nurInfo: true },
-    { id: 'raffstore_45', zeile: '3.2.1', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 45°',         zweifach: 0.30, dreifach: 0.25, schutzglas: 0.25 },
-    { id: 'raffstore_10', zeile: '3.2.2', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 10°',         zweifach: 0.20, dreifach: 0.15, schutzglas: 0.15, nurInfo: true },
-    { id: 'markise_par', zeile: '3.3',  lage: 'aussen', text: 'außen: Markise, parallel zur Verglasung',                      zweifach: 0.30, dreifach: 0.25, schutzglas: 0.25 },
-    { id: 'vordach',    zeile: '3.4',   lage: 'aussen', text: 'außen: Vordächer, Markisen allgemein, freistehende Lamellen',  zweifach: 0.55, dreifach: 0.50, schutzglas: 0.50 }
+    { id: 'innen_dunkel', zeile: '2.3', lage: 'innen', text: 'innen/zw. Scheiben: dunkle Farben oder höhere Transparenz',      zweifach: 0.85, dreifach: 0.90, schutzglas: 0.90 },
+    { id: 'rollladen_34', zeile: '3.1.1', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, ¾ geschlossen',             zweifach: 0.30, dreifach: 0.30, schutzglas: 0.35 },
+    { id: 'rollladen_zu', zeile: '3.1.2', lage: 'aussen', text: 'außen: Fensterläden, Rollläden, geschlossen',               zweifach: 0.10, dreifach: 0.10, schutzglas: 0.15, nurInfo: true },
+    { id: 'raffstore_45', zeile: '3.2.1', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 45°',         zweifach: 0.25, dreifach: 0.25, schutzglas: 0.30 },
+    { id: 'raffstore_10', zeile: '3.2.2', lage: 'aussen', text: 'außen: Jalousie/Raffstore, drehbare Lamellen, 10°',         zweifach: 0.15, dreifach: 0.15, schutzglas: 0.20, nurInfo: true },
+    { id: 'markise_par', zeile: '3.3',  lage: 'aussen', text: 'außen: Markise, parallel zur Verglasung',                      zweifach: 0.25, dreifach: 0.25, schutzglas: 0.30 },
+    { id: 'vordach',    zeile: '3.4',   lage: 'aussen', text: 'außen: Vordächer, Markisen allgemein, freistehende Lamellen',  zweifach: 0.50, dreifach: 0.50, schutzglas: 0.55 }
   ],
   // Tab. 8 – S1 [nutzung][nachtlüftung][bauart] = [Region A, B, C]
   s1: {

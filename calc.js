@@ -413,7 +413,8 @@ function sommerNachweis(e) {
     const gtot = (hersteller ? f.gtot : f.g * Fc) * Fs;
     const grenz6 = geneigt ? S.tab6.geneigt : (S.nordTab6.includes(f.orient) ? S.tab6.senkrechtNord : S.tab6.senkrecht);
     return { ...f, Aw, geneigt, Fc, Fs, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc, S) || {}).lage,
-      nordS5: !geneigt && (S.nordS5.includes(f.orient) || !!f.verschattet), schutzglas: f.g <= S.gSchutzglas,
+      nordS5: !geneigt && !(Fs < 1) && (S.nordS5.includes(f.orient) || !!f.verschattet),   // mit F_s: S5 = 0 (Tafel 10.12 Fn. 6)
+      schutzglas: f.g <= S.gSchutzglas,
       nurInfo: !hersteller && !!(fcEintrag(f.fc, S) || {}).nurInfo };
   });
   const sum = fn => fen.reduce((a, f) => a + fn(f), 0);
