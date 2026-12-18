@@ -283,9 +283,15 @@ function glaser(schichten, richtung, dach) {
     if (s && s.holz && s.rho && !holz.some(h => h.s === s))
       holz.push({ s, name: s.name, anteil: s.holz, rho: s.rho, d: s.d / 100, grenze: s.holz * s.d / 100 * s.rho });
   }));
-  const mcGrenze = Math.min(G.mcMax, ...holz.map(h => h.grenze));
+  // Grenze 0,5 kg/m², wenn an einer Tauwasserebene mindestens eine der beiden angrenzenden Schichten kapillar
+  // nicht wasseraufnahmefähig ist (s.nk) – Annahme: eine genügt (strengere Lesart von DIN 4108-3)
+  const nk = [];
+  ebenen.forEach(e => [schichten[e.k-1], schichten[e.k]].forEach(s => {
+    if (s && s.nk && !nk.some(h => h.s === s)) nk.push({ s, name: s.name, nr: schichten.indexOf(s) + 1 });
+  }));
+  const mcGrenze = Math.min(G.mcMax, nk.length ? G.mcMaxNichtKapillar : Infinity, ...holz.map(h => h.grenze));
   const okMc = mc <= mcGrenze, okEv = mev >= mc;
-  return { n, sd, x, Sd, R, RT, theta, ps, pi, pe, huelle, g, ebenen, mc, mev, verd, holz, mcGrenze,
+  return { n, sd, x, Sd, R, RT, theta, ps, pi, pe, huelle, g, ebenen, mc, mev, verd, holz, nk, mcGrenze,
            mus: schichten.map(s => s.mu),
            tauwasser: ebenen.length > 0, okMc, okEv, ok: !ebenen.length || (okMc && okEv) };
 }

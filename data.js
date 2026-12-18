@@ -366,6 +366,14 @@ const BAUSTOFFE = [
 // Folien mit s_d-Angabe: μ so, dass bei der Tabellendicke genau s_d herauskommt
 BAUSTOFFE.forEach(g => g.stoffe.forEach(s => { if (s.sd) s.mu = Math.round(s.sd / (s.d / 100)); }));
 
+// Kapillar nicht wasseraufnahmefähige Schichten (DIN 4108-3, Grenzwert M_c ≤ 0,5 kg/m²): Vorbelegung des
+// Schalters „n. k.“ in der Schichttabelle. PRÜFBEDÜRFTIG (G): Zuordnung nach Kenntnisstand, nicht aus einer
+// Tafel übernommen – gegen Schneider 26, Abschn. 3.5.1 bzw. Normtext prüfen, dann nkGeprueft (GLASER) setzen.
+// Treffer über den Namensanfang; der Schalter bleibt je Zeile änderbar.
+const NICHT_KAPILLAR = ['Mineralwolle', 'EPS', 'XPS', 'PUR/PIR', 'Phenolharz', 'Schaumglas', 'Trittschalldämmung EPS',
+  'PE-Folie', 'Aluminium', 'Bitumenbahn', 'Nackte Bitumenbahn', 'Dampfdruckausgleichsschicht', 'Wurzelschutzbahn'];
+BAUSTOFFE.forEach(g => g.stoffe.forEach(s => { if (NICHT_KAPILLAR.some(n => s.name.startsWith(n))) s.nk = true; }));
+
 // Feuchteschutz: Glaser-Verfahren nach DIN 4108-3 – Z (Schneider 26, Tafel 4.29b, Tafel 4.4a,
 // Abschnitt 3.5.1, Tafel 4.30, Abschnitt 3.2)
 // Tauperiode Dez.–Feb., 90 d = 2160 h: innen 20 °C / 50 % (1168 Pa), außen −5 °C / 80 % (321 Pa)
@@ -381,5 +389,6 @@ const GLASER = {
   // Tafel 4.29b bzw. Normtext prüfen und dann verdGeprueft setzen.
   verdGeprueft: '',
   delta0: 2.0e-10,       // Wasserdampf-Diffusionsleitkoeffizient der Luft [kg/(m·s·Pa)] – Z (Abschn. 3.2)
-  mcMax: 1.0, mcMaxNichtKapillar: 0.5
+  mcMax: 1.0, mcMaxNichtKapillar: 0.5,
+  nkGeprueft: ''         // Datum, wenn Liste NICHT_KAPILLAR geprüft ist
 };

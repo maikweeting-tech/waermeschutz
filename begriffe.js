@@ -18,6 +18,7 @@ const BEGRIFFE = {
   baustoff: { z: '', n: 'Baustoff', e: '', t: 'Auswahl aus der Baustoffliste (Schneider Bautabellen, mit Tafel als Quelle) oder eigener Name mit eigenem λ. Werte mit „ungeprüft“ sind noch nicht mit der Tabelle abgeglichen.' },
   d: { z: 'd', n: 'Schichtdicke', e: 'cm', t: 'Dicke der Schicht. In der Rechnung wird in Meter umgerechnet.' },
   lambda: { z: 'λ', n: 'Bemessungswert der Wärmeleitfähigkeit', e: 'W/(m·K)', t: 'Wie gut der Baustoff Wärme leitet. Je kleiner, desto besser dämmt er. Gerechnet wird mit dem Bemessungswert λ_B; bei Dämmstoffen ist er etwas größer als der Nennwert λ_D auf dem Produkt.' },
+  nk: { z: 'n. k.', n: 'kapillar nicht wasseraufnahmefähig', e: '–', t: 'Schicht, die flüssiges Wasser nicht aufsaugt und verteilt (z.B. Folie, Bitumenbahn, Mineralwolle, Hartschaum). Liegt eine Tauwasserebene an so einer Schicht, darf nach DIN 4108-3 höchstens 0,5 kg/m² statt 1,0 kg/m² Tauwasser anfallen. Vorbelegung ungeprüft.' },
   mu: { z: 'μ', n: 'Wasserdampf-Diffusionswiderstandszahl', e: '–', t: 'Wie stark der Baustoff Wasserdampf bremst, verglichen mit einer gleich dicken Luftschicht. Gebraucht für den Tauwassernachweis. Bei zwei Werten nimmt die App den ungünstigeren.' },
   quelle: { z: '', n: 'Quelle', e: '', t: 'Woher λ und μ stammen, z. B. Schneider 26 mit Tafel. „ungeprüft“ heißt: Wert noch nicht mit der Tabelle verglichen.' },
   // Korrekturen
