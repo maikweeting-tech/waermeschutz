@@ -291,8 +291,73 @@ pruefe('Fenster: U_w, Art und Quelle übernommen', [fb.U, fb.art, fb.quelle, fb.
 pruefe('Fenster: Auswahl U_w 0,6 bis 1,5 in 0,1-Schritten', FENSTER_UW.join(';'), '0.6;0.7;0.8;0.9;1;1.1;1.2;1.3;1.4;1.5');
 pruefe('Vorlagen vorhanden (7)', BEISPIELE.filter(b => b.gruppe === 'Vorlagen').length, 7);
 
+// ── Sommerlicher Wärmeschutz DIN 4108-2:2013-02, 8.3 – Sollwerte von Hand (Begleitskript Kap. 7, 8, 10) ──
+const fen = (orient, neigung, b, h, fc, extra) => ({ orient, neigung, b, h, anzahl: 1, g: 0.50, verglasung: 'dreifach', fc, ...extra });
+const raumBsp = { nutzung: 'wg', region: 'C', bauart: 'mittel', nacht: 'erhoeht', passiv: false, l: 6.00, t: 5.00, h: 2.60,
+  fenster: [fen('S', 90, 3.20, 2.50, 'raffstore_45'), fen('W', 90, 1.25, 2.40, 'raffstore_45')] };
+const sb = sommerNachweis(raumBsp);
+pruefe('Sommer: t ≤ 3·h = 7,80 → keine Begrenzung', sb.tBegrenzt, false);
+pruefe('Sommer: A_G = 6,00 · 5,00', fmtS(sb.AG), '30,0000');
+pruefe('Sommer: ΣA_w = 8,00 + 3,00', fmtS(sb.Aw), '11,0000');
+pruefe('Sommer: f_WG = 11/30', fmtS(sb.fWG), '0,3667');
+pruefe('Sommer: Grenzwert Tab. 6 senkrecht S/W = 10 %', sb.grenz6, 0.10);
+pruefe('Sommer: Verzicht a) nicht möglich', sb.verzichtA, false);
+pruefe('Sommer: Ausnahme b) nicht anwendbar (36,7 % > 35 %)', sb.ausnB, false);
+pruefe('Sommer: F_c Raffstore 45°, dreifach = 0,25', sb.fenster[0].Fc, 0.25);
+pruefe('Sommer: S_vorh = 11 · 0,50 · 0,25 / 30', fmtS(sb.sVorh), '0,0458');
+pruefe('Sommer: S1 WG, C, mittel, erhöht = 0,092', sb.s[0], 0.092);
+pruefe('Sommer: S2 = 0,060 − 0,231 · 0,3667', fmtS(sb.s[1]), '-0,0247');
+pruefe('Sommer: S3…S6 = 0', sb.s.slice(2).every(x => x === 0), true);
+pruefe('Sommer: S_zul = 0,092 − 0,0247', fmtS(sb.sZul), '0,0673');
+pruefe('Sommer: Nachweis erfüllt', sb.ok, true);
+pruefe('Sommer: Ausnutzung 68,1 %', (sb.ausnutzung * 100).toFixed(1), '68.1');
+pruefe('Sommer: F_c,erf = 0,0673 · 30 / 5,50', fmtS(sb.fcErf), '0,3671');
+const vb = sommerVarianten(raumBsp, ['ohne', 'innen_hell', 'raffstore_45']);
+pruefe('Sommer: Varianten S_vorh 0,1833 / 0,1467 / 0,0458', vb.map(v => fmtS(v.sVorh)).join(' / '), '0,1833 / 0,1467 / 0,0458');
+pruefe('Sommer: Varianten S_zul unverändert', vb.every(v => fmtS(v.sZul) === '0,0673'), true);
+pruefe('Sommer: Varianten Ergebnis', vb.map(v => v.ok).join(','), 'false,false,true');
+const szulVon = (region, bauart) => fmtS(sommerNachweis({ ...raumBsp, region, bauart }).sZul);
+pruefe('Sommer: Parameterstudie A leicht / B mittel / C schwer', [szulVon('A', 'leicht'), szulVon('B', 'mittel'), szulVon('C', 'schwer')].join(' / '), '0,0733 / 0,0783 / 0,0763');
+pruefe('Sommer: Parameterstudie A schwer = 0,1003, C leicht = 0,0533', szulVon('A', 'schwer') + ' ' + szulVon('C', 'leicht'), '0,1003 0,0533');
+// Übungsaufgabe Dachgeschoss (Kap. 10): 2 Dachfenster S 40° innen hell, Giebelfenster N ohne
+const raumUeb = { nutzung: 'wg', region: 'C', bauart: 'leicht', nacht: 'erhoeht', passiv: false, l: 4.00, t: 4.00, h: 2.50,
+  fenster: [fen('S', 40, 1.00, 1.20, 'innen_hell', { anzahl: 2 }), fen('N', 90, 1.00, 1.20, 'ohne')] };
+const su = sommerNachweis(raumUeb);
+pruefe('Übung: f_WG = 3,60 / 16,00', fmtS(su.fWG), '0,2250');
+pruefe('Übung: Grenzwert Tab. 6 geneigt = 7 %', su.grenz6, 0.07);
+pruefe('Übung: S_vorh = (0,960 + 0,600)/16', fmtS(su.sVorh), '0,0975');
+pruefe('Übung: S2 = 0,060 − 0,231 · 0,225', fmtS(su.s[1]), '0,0080');
+pruefe('Übung: S4 = −0,035 · 2,40/3,60', fmtS(su.s[3]), '-0,0233');
+pruefe('Übung: S5 = 0,10 · 1,20/3,60', fmtS(su.s[4]), '0,0333');
+pruefe('Übung: S_zul = 0,078 + 0,0080 − 0,0233 + 0,0333', fmtS(su.sZul), '0,0960');
+pruefe('Übung: nicht erfüllt', su.ok, false);
+const suM = sommerNachweis({ ...raumUeb, fenster: [fen('S', 40, 1.00, 1.20, 'markise_par', { anzahl: 2 }), raumUeb.fenster[1]] });
+pruefe('Übung Maßnahme: S_vorh = 0,900/16 = 0,05625', Math.abs(suM.sVorh - 0.05625) < 1e-12, true);
+pruefe('Übung Maßnahme: Ausnahme b) greift (Nordfenster nicht betroffen)', [suM.ausnB, suM.nachweisNoetig].join(','), 'true,false');
+// Abgleich mit den Formeln der Excel-Mappe (Blatt „Berechnung“ mit seinen aktuellen Eingaben): NWG, B, schwer, ohne Nachtlüftung
+const sx = sommerNachweis({ nutzung: 'nwg', region: 'B', bauart: 'schwer', nacht: 'ohne', passiv: false, l: 4.50, t: 6.27, h: 2.60,
+  fenster: [{ orient: 'S', neigung: 90, b: 6.27, h: 2.60, anzahl: 1, g: 0.58, verglasung: 'dreifach', fc: 'ohne' }] });
+pruefe('Excel-Abgleich: A_G 28,215 / S_vorh 0,3351 / S2 −0,0364 / S_zul −0,0184', [sx.AG.toFixed(3), fmtS(sx.sVorh), fmtS(sx.s[1]), fmtS(sx.sZul)].join(' / '), '28.215 / 0,3351 / -0,0364 / -0,0184');
+pruefe('Excel-Abgleich: S_zul ≤ 0 wird gemeldet, F_c,erf entfällt', [sx.sZulNichtPositiv, isNaN(sx.fcErf)].join(','), 'true,true');
+// Sonderfälle
+const st1 = sommerNachweis({ ...raumBsp, l: 4.00, t: 9.00, h: 2.50 });
+pruefe('Sommer: tiefer Raum t_ans = 3 · 2,50 = 7,50', [st1.tBegrenzt, fmtS(st1.tAns), fmtS(st1.AG)].join(' '), 'true 7,5000 30,0000');
+const sg = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: 0.35, verglasung: 'zweifach' })] });
+pruefe('Sommer: g ≤ 0,40 → Spalte Sonnenschutzglas, F_c 0,25, S3 = 0,03', [sg.fenster[0].Fc, fmtS(sg.s[2])].join(' '), '0.25 0,0300');
+const sh = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: 0.60, gtot: 0.15 })] });
+pruefe('Sommer: Herstellerwert g_tot 0,15 → S_vorh = 4 · 0,15 / 30 = 0,0200', [fmtS(sh.sVorh), sh.fenster[0].Fc.toFixed(2)].join(' '), '0,0200 0.25');
+const sv = sommerNachweis({ ...raumBsp, fenster: [fen('O', 90, 2.00, 2.00, 'ohne', { verschattet: true }), fen('NO', 90, 2.00, 2.00, 'ohne')] });
+pruefe('Sommer: S5 zählt NO und dauernd verschattet (f_nord = 1)', fmtS(sv.s[4]), '0,1000');
+pruefe('Sommer: Tab. 6 NO senkrecht = 10 % (15 % nur N)', sv.grenz6, 0.10);
+pruefe('Sommer: S6 passive Kühlung schwer = 0,06', sommerNachweis({ ...raumBsp, bauart: 'schwer', passiv: true }).s[5], 0.06);
+pruefe('Sommer: S1 NWG, ohne, schwer, B = 0,018', sommerNachweis({ ...raumBsp, nutzung: 'nwg', nacht: 'ohne', bauart: 'schwer', region: 'B' }).s[0], 0.018);
+pruefe('Sommer: Bauart aus C_wirk/A_G 49,9 / 90,7 / 130 / 130,1', [49.9, 90.7, 130, 130.1].map(bauartAusCwirk).join(','), 'leicht,mittel,mittel,schwer');
+pruefe('Sommer: kleiner Raum f_WG < 10 % → kein Nachweis', sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 1.00, 2.00, 'ohne')] }).nachweisNoetig, false);
+pruefe('Sommer: Tab. 7 – 10 Zeilen, 2 nur informativ', [SOMMER.fc.length, SOMMER.fc.filter(z => z.nurInfo).length].join(','), '10,2');
+pruefe('Sommer: Tabellenwerte noch ungeprüft (geprueft leer)', SOMMER.geprueft, '');
+
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
-for (const f of ['app.js', 'sw.js']) {
+for (const f of ['app.js', 'sommer.js', 'sw.js']) {
   let fehlerText = '';
   try { new vm.Script(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f }); } catch (e) { fehlerText = e.message; }
   pruefe('Syntax ' + f, fehlerText, '');
