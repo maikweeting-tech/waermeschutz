@@ -447,13 +447,26 @@ function sommerVarianten(e, fcIds) {
     return { id, text: fcEintrag(id, S).text, sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung };
   });
 }
-// Diagrammdaten: Säulen S_vorh je Variante, y-Achse von min(0; Werte) bis max(Werte, S_zul) + 10 %, Teilung 0,02 / 0,05 / 0,1
-function sommerDiagramm(varianten, sZul) {
-  const werte = varianten.map(v => v.sVorh).concat([sZul]);
-  const yMax0 = Math.max(...werte) * 1.1, yMin = Math.min(0, sZul);
+// y-Achse von min(0; yMin) bis yMax0 + 10 %, Teilung 0,02 / 0,05 / 0,1 je nach Spanne
+function sommerAchse(yMinW, yMaxW) {
+  const yMax0 = yMaxW * 1.1, yMin = Math.min(0, yMinW);
   const spanne = yMax0 - yMin, schritt = spanne <= 0.12 ? 0.02 : spanne <= 0.3 ? 0.05 : 0.1;
   const yMax = Math.ceil(yMax0 / schritt - 1e-9) * schritt, yMinR = Math.floor(yMin / schritt + 1e-9) * schritt;
   const ticks = [];
   for (let t = yMinR; t <= yMax + 1e-9; t += schritt) ticks.push(Math.round(t * 1e6) / 1e6);
-  return { yMin: yMinR, yMax, schritt, ticks, saeulen: varianten.map(v => ({ text: v.text, wert: v.sVorh, ok: v.sVorh <= sZul })) };
+  return { yMin: yMinR, yMax, schritt, ticks };
+}
+// Diagrammdaten: Säulen S_vorh je Variante, S_zul als Linie
+function sommerDiagramm(varianten, sZul) {
+  const werte = varianten.map(v => v.sVorh).concat([sZul]);
+  return { ...sommerAchse(Math.min(...werte), Math.max(...werte)), saeulen: varianten.map(v => ({ text: v.text, wert: v.sVorh, ok: v.sVorh <= sZul })) };
+}
+// Wasserfall: S1 … S6 aufsummiert (Vorzeichen wie in Tab. 8, negativ = nach unten), dann Summe S_zul und daneben S_vorh
+function sommerWasserfall(s, sZul, sVorh) {
+  let kum = 0;
+  const balken = s.map((v, i) => { const b = { name: 'S' + (i + 1), wert: v, von: kum, bis: kum + v }; kum += v; return b; });
+  balken.push({ name: 'S_zul', wert: sZul, von: 0, bis: sZul, summe: true });
+  balken.push({ name: 'S_vorh', wert: sVorh, von: 0, bis: sVorh, vorh: true, ok: sVorh <= sZul });
+  const alle = balken.flatMap(b => [b.von, b.bis]);
+  return { ...sommerAchse(Math.min(...alle), Math.max(...alle)), balken, kontrolle: kum };
 }

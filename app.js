@@ -34,7 +34,7 @@ function zeigeInfo(el) {
   box._von = el;
   box.innerHTML = `<button type="button" class="info-zu" aria-label="Schließen">×</button>
     <div class="info-kopf">${b.z ? `<span class="info-zeichen">${idxI(escI(b.z))}</span>` : ''}<b>${escI(b.n)}</b>${b.e ? `<span class="info-einh">in ${escI(b.e)}</span>` : ''}</div>
-    <p>${idxI(escI(b.t))}</p>`;
+    <p>${idxI(escI(b.t))}</p>${b.b && typeof SKIZZEN === 'object' && SKIZZEN[b.b] ? `<div class="info-skizze">${SKIZZEN[b.b]()}</div><p class="hinweis klein">Prinzipskizze, nicht maßstäblich.</p>` : ''}`;
   box.hidden = false;
   const r = el.getBoundingClientRect(), bw = Math.min(340, document.documentElement.clientWidth - 24);
   box.style.width = bw + 'px';
@@ -56,6 +56,9 @@ document.addEventListener('keydown', e => {
 window.addEventListener('scroll', schliesseInfo, { passive: true });
 window.addEventListener('resize', schliesseInfo);
 
+// Live-Skizze der inhomogenen Schicht aus f_a / f_b
+function inhomSkizze() { if ($('inhom-skizze') && typeof SKIZZEN === 'object') $('inhom-skizze').innerHTML = SKIZZEN.inhomLive(nr($('inhom-fa')), nr($('inhom-fb'))); }
+
 // ── Initialisierung ───────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   infoPlatzhalter(document);
@@ -76,6 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
   $('bef-aktiv').addEventListener('change', e => $('bef-felder').hidden = !e.target.checked);
   $('bef-voll').addEventListener('change', e => $('bef-d1-feld').hidden = e.target.checked);
   $('inhom-aktiv').addEventListener('change', e => $('inhom-felder').hidden = !e.target.checked);
+  // Live-Skizze der inhomogenen Schicht aus f_a / f_b
+  ['inhom-fa', 'inhom-fb'].forEach(id => $(id).addEventListener('input', inhomSkizze));
+  $('inhom-aktiv').addEventListener('change', inhomSkizze);
+  inhomSkizze();
 
   // Schichten-Buttons
   $('btn-add').addEventListener('click', () => addSchicht());
@@ -303,6 +310,7 @@ function ladeZustand(z) {
   $('bef-felder').hidden = !$('bef-aktiv').checked;
   $('bef-d1-feld').hidden = $('bef-voll').checked;
   $('inhom-felder').hidden = !$('inhom-aktiv').checked;
+  inhomSkizze();
   $('det-korr').open = $('lu-stufe').value !== '0' || $('bef-aktiv').checked || (nr($('delta-ur')) || 0) !== 0 || !!$('ur-schicht').value;
   $('det-inhom').open = $('inhom-aktiv').checked;
   $('schichten').innerHTML = '';

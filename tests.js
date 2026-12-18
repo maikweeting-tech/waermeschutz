@@ -1,7 +1,7 @@
 /* Prüfungen des Rechenkerns – Sollwerte von Hand gerechnet. Aufruf: node tests.js */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['data.js', 'calc.js', 'begriffe.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
+for (const f of ['data.js', 'calc.js', 'begriffe.js', 'skizzen.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f });
 
 let ok = 0, fehler = 0;
 function pruefe(name, ist, soll) {
@@ -382,17 +382,39 @@ pruefe('Ausgabe 2026-05: Variantenvergleich leer', sommerVarianten({ ...raumBsp,
 pruefe('Ausgabe 2026-05: Datensatz bewusst leer (keine Werte aus dem Gedächtnis)', SOMMER_AUSGABEN['2026-05'], null);
 
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
-for (const f of ['app.js', 'sommer.js', 'sw.js']) {
+for (const f of ['app.js', 'sommer.js', 'sw.js', 'skizzen.js']) {
   let fehlerText = '';
   try { new vm.Script(fs.readFileSync(path.join(__dirname, f), 'utf8'), { filename: f }); } catch (e) { fehlerText = e.message; }
   pruefe('Syntax ' + f, fehlerText, '');
 }
 // ── i-Erklärungen: jeder verwendete Schlüssel hat eine Erklärung ──
-const quelltext = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8') + fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-const schluessel = new Set([...quelltext.matchAll(/data-i="([A-Za-z_]+)"|info\('([A-Za-z_]+)'\)/g)].map(m => m[1] || m[2]).filter(k => k !== 'k'));
+const quelltext = ['index.html', 'app.js', 'sommer.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+const schluessel = new Set([...quelltext.matchAll(/data-i="([A-Za-z_0-9]+)"|(?:info|iS)\('([A-Za-z_0-9]+)'\)/g)].map(m => m[1] || m[2]).filter(k => k !== 'k'));
 pruefe('i-Erklärungen: alle Schlüssel vorhanden', [...schluessel].filter(k => !BEGRIFFE[k]).join(','), '');
 pruefe('i-Erklärungen: mindestens 40 Stellen', schluessel.size >= 40, true);
 pruefe('i-Erklärungen: jede mit Name und Text', Object.values(BEGRIFFE).every(b => b.n && b.t), true);
+
+// ── Sommer: Wasserfalldiagramm S1 … S6 → S_zul (Begleitskript-Beispiel) ──
+const wf = sommerWasserfall(sb.s, sb.sZul, sb.sVorh);
+pruefe('Wasserfall: 8 Säulen (S1 … S6, S_zul, S_vorh)', wf.balken.map(b => b.name).join(','), 'S1,S2,S3,S4,S5,S6,S_zul,S_vorh');
+pruefe('Wasserfall: S2 läuft von S1 = 0,0920 nach unten auf 0,0920 − 0,0247 = 0,0673', [fmtS(wf.balken[1].von), fmtS(wf.balken[1].bis)].join(' → '), '0,0920 → 0,0673');
+pruefe('Wasserfall: Endstand ΣS_x = S_zul 0,0673', fmtS(wf.kontrolle), fmtS(sb.sZul));
+pruefe('Wasserfall: S_vorh 0,0458 ≤ 0,0673 → grün', [fmtS(wf.balken[7].bis), wf.balken[7].ok].join(' '), '0,0458 true');
+pruefe('Wasserfall: Achse 0 … 0,092 · 1,1 = 0,1012 → Teilung 0,02, bis 0,12', [wf.schritt, wf.yMin, wf.yMax].join('|'), '0.02|0|0.12');
+const wfn = sommerWasserfall(sx.s, sx.sZul, sx.sVorh);
+pruefe('Wasserfall: S_zul −0,0184 < 0 → Achse beginnt unter 0', wfn.yMin < 0 && wfn.yMin <= sx.sZul, true);
+// ── Prinzipskizzen: jede verknüpfte Skizze existiert und liefert SVG ──
+const skz = Object.entries(BEGRIFFE).filter(([, b]) => b.b);
+pruefe('Skizzen: mindestens 15 Erklärungen mit Skizze', skz.length >= 15, true);
+pruefe('Skizzen: alle verknüpften Skizzen vorhanden', skz.filter(([, b]) => typeof SKIZZEN[b.b] !== 'function').map(([k]) => k).join(','), '');
+pruefe('Skizzen: jede liefert ein <svg>', Object.keys(SKIZZEN).filter(k => !/^<svg[\s\S]*<\/svg>$/.test(SKIZZEN[k](6, 5, []))).join(','), '');
+pruefe('Skizzen: keine NaN in den Koordinaten', Object.keys(SKIZZEN).filter(k => /NaN|undefined/.test(SKIZZEN[k](6, 5, []))).join(','), '');
+const gr = SKIZZEN.grundrissLive(6, 5, [{ orient: 'S', neigung: 90, b: 3.2, h: 2.5, anzahl: 1 }, { orient: 'W', neigung: 30, b: 1, h: 1, anzahl: 1 }]);
+pruefe('Live-Grundriss: A_G = 6,00 · 5,00, ein Wandfenster, ein Dachfenster', [/A_G = 6,00 · 5,00/.test(gr), (gr.match(/sk-fenster/g) || []).length, (gr.match(/sk-dachf/g) || []).length].join(','), 'true,1,1');
+pruefe('Live-Grundriss: tiefer Raum zeigt t_ans = 3 · 2,50 = 7,50', /A_G = 4,00 · 7,50/.test(SKIZZEN.grundrissLive(4, 9, [], 7.5)), true);
+pruefe('Inhomogen-Skizze: f_a + f_b ≠ 1 → Warnung', /muss 1 ergeben/.test(SKIZZEN.inhomLive(0.8, 0.1)), true);
+pruefe('Inhomogen-Skizze: 0,88 + 0,12 → keine Warnung', /muss 1 ergeben/.test(SKIZZEN.inhomLive(0.88, 0.12)), false);
+pruefe('Sommer: i-Erklärungen im Abschnitt (mind. 25)', [...schluessel].filter(k => k.startsWith('so')).length >= 25, true);
 
 console.log(`\n${ok} bestanden, ${fehler} fehlgeschlagen`);
 process.exitCode = fehler ? 1 : 0;

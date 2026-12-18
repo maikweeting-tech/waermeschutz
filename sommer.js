@@ -8,6 +8,7 @@
   const escS = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fcOpt = (nurNachweis) => SOMMER.fc.filter(z => !nurNachweis || !z.nurInfo)
     .map(z => `<option value="${z.id}">${escS(z.text)} (Z. ${z.zeile})</option>`).join('');
+  const iS = k => (typeof info === 'function' ? info(k) : '');
   const orOpt = SOMMER.orient.map(o => `<option${o === 'S' ? ' selected' : ''}>${o}</option>`).join('');
 
   function zeile(f = {}) {
@@ -27,8 +28,16 @@
       <td><button type="button" class="btn so-weg" title="Zeile löschen">✕</button></td>`;
     if (f.orient) tr.querySelector('.so-or').value = f.orient;
     if (f.fc) tr.querySelector('.so-fc').value = f.fc;
-    tr.querySelector('.so-weg').addEventListener('click', () => tr.remove());
+    tr.querySelector('.so-weg').addEventListener('click', () => { tr.remove(); skizze(); });
     $('so-fenster').appendChild(tr);
+    skizze();
+  }
+
+  // Live-Grundriss aus Raummaßen und Fenstern (SKIZZEN.grundrissLive in skizzen.js)
+  function skizze() {
+    if (!$('so-skizze') || typeof SKIZZEN !== 'object') return;
+    const e = lese(), tAns = e.l > 0 && e.t > 0 && e.h > 0 ? Math.min(e.t, SOMMER.tiefeFaktor * e.h) : 0;
+    $('so-skizze').innerHTML = SKIZZEN.grundrissLive(e.l, e.t, e.fenster, tAns < e.t ? tAns : 0);
   }
 
   function lese() {
@@ -73,6 +82,23 @@
     return `<div class="tabwrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="S_vorh je Variante mit S_zul">${g}</svg></div>`;
   }
 
+  // Wasserfall S1 … S6 → S_zul, daneben S_vorh (Daten: sommerWasserfall in calc.js)
+  function wasserfall(r) {
+    const d = sommerWasserfall(r.s, r.sZul, r.sVorh);
+    const W = 640, H = 300, L = 56, R = 12, O = 14, U = 34, bw = (W - L - R) / d.balken.length;
+    const y = v => O + (H - O - U) * (1 - (v - d.yMin) / (d.yMax - d.yMin));
+    let g = d.ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${t === 0 ? '#888' : '#ddd'}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11">${fmtS(t).replace(/0+$/, '').replace(/,$/, ',0')}</text>`).join('');
+    g += d.balken.map((b, i) => {
+      const x = L + i * bw + bw * 0.18, w = bw * 0.64, y0 = y(b.von), y1 = y(b.bis), oben = Math.min(y0, y1);
+      const farbe = b.vorh ? (b.ok ? '#2F6F43' : '#A33232') : b.summe ? '#C25B1F' : b.wert < 0 ? '#9A6B6B' : '#5B7FA6';
+      const verb = i < d.balken.length - 1 && !b.summe && !b.vorh ? `<line x1="${x + w}" x2="${x + bw}" y1="${y1}" y2="${y1}" stroke="#999" stroke-dasharray="3 3"/>` : '';
+      return `<rect x="${x}" y="${oben}" width="${w}" height="${Math.max(1, Math.abs(y0 - y1))}" fill="${farbe}"><title>${b.name} = ${fmtS(b.wert)}</title></rect>${verb}
+        <text x="${x + w / 2}" y="${b.wert < 0 ? Math.max(y0, y1) + 13 : oben - 4}" text-anchor="middle" font-size="11">${fmtS(b.wert)}</text>
+        <text x="${x + w / 2}" y="${H - U + 16}" text-anchor="middle" font-size="11">${b.name.replace('_', ' ')}</text>`; }).join('');
+    g += `<line x1="${L}" x2="${L}" y1="${O}" y2="${H - U}" stroke="#555"/><text x="14" y="${(O + H - U) / 2}" font-size="11" transform="rotate(-90 14 ${(O + H - U) / 2})" text-anchor="middle">S [–]</text>`;
+    return `<div class="tabwrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Aufbau von S_zul aus S1 bis S6 und Vergleich mit S_vorh">${g}</svg></div>`;
+  }
+
   function berechne() {
     const e = lese(), m = fehlt(e), out = $('so-ergebnis');
     out.hidden = false;
@@ -98,20 +124,27 @@
       <div class="tabwrap"><table class="tab">
         <tr><th>Größe</th><th class="zahl">Wert</th><th>Rechenweg</th></tr>
         <tr><td>anzusetzende Raumtiefe t</td><td class="zahl">${f2(r.tAns)} m</td><td>min(t; 3 · h)${r.tBegrenzt ? ' – begrenzt' : ''}</td></tr>
-        <tr><td>Nettogrundfläche A_G</td><td class="zahl">${f2(r.AG)} m²</td><td>l · t = ${f2(e.l)} · ${f2(r.tAns)}</td></tr>
-        <tr><td>Fensterfläche ΣA_w</td><td class="zahl">${f2(r.Aw)} m²</td><td>lichtes Rohbaumaß</td></tr>
-        <tr><td>f_WG</td><td class="zahl">${pz(r.fWG)}</td><td>ΣA_w / A_G; Grenzwert Tab. 6: ${pz(r.grenz6)}</td></tr>
-        <tr><td>Bauart</td><td class="zahl">${e.bauart}</td><td>${e.cwirk ? 'aus C_wirk/A_G = ' + f2(e.cwirk) + ' Wh/(m²K)' : 'gewählt'}</td></tr>
-        <tr><td><b>S_vorh</b></td><td class="zahl"><b>${fmtS(r.sVorh)}</b></td><td>Σ(A_w · g_tot) / A_G</td></tr>
-        ${r.s.map((v, i) => `<tr><td>${sName[i]}</td><td class="zahl">${fmtS(v)}</td><td>${i === 0 ? (e.nutzung === 'wg' ? 'Wohngeb.' : 'Nichtwohngeb.') + ', Region ' + reg : ''}</td></tr>`).join('')}
-        <tr class="kontrolle"><td>S_zul = ΣS_x</td><td class="zahl">${fmtS(r.sZul)}</td><td>Ausnutzung ${r.sZul > 0 ? pz(r.ausnutzung) : '–'}</td></tr>
-        <tr><td>erforderlicher F_c (alle Fenster gleich)</td><td class="zahl">${isNaN(r.fcErf) ? '–' : f2(r.fcErf)}</td><td>S_zul · A_G / Σ(A_w · g)</td></tr>
+        <tr><td>Nettogrundfläche A_G ${iS('soAG')}</td><td class="zahl">${f2(r.AG)} m²</td><td>l · t = ${f2(e.l)} · ${f2(r.tAns)}</td></tr>
+        <tr><td>Fensterfläche ΣA_w ${iS('soAw')}</td><td class="zahl">${f2(r.Aw)} m²</td><td>lichtes Rohbaumaß</td></tr>
+        <tr><td>f_WG ${iS('soFwg')}</td><td class="zahl">${pz(r.fWG)}</td><td>ΣA_w / A_G; Grenzwert Tab. 6: ${pz(r.grenz6)}</td></tr>
+        <tr><td>Bauart ${iS('soBauart')}</td><td class="zahl">${e.bauart}</td><td>${e.cwirk ? 'aus C_wirk/A_G = ' + f2(e.cwirk) + ' Wh/(m²K)' : 'gewählt'}</td></tr>
+        <tr><td><b>S_vorh</b> ${iS('soSvorh')}</td><td class="zahl"><b>${fmtS(r.sVorh)}</b></td><td>Σ(A_w · g_tot) / A_G</td></tr>
+        ${r.s.map((v, i) => `<tr><td>${sName[i]} ${i === 0 ? iS('soS') : ''}</td><td class="zahl">${fmtS(v)}</td><td>${i === 0 ? (e.nutzung === 'wg' ? 'Wohngeb.' : 'Nichtwohngeb.') + ', Region ' + reg : ''}</td></tr>`).join('')}
+        <tr class="kontrolle"><td>S_zul = ΣS_x ${iS('soSzul')}</td><td class="zahl">${fmtS(r.sZul)}</td><td>Ausnutzung ${r.sZul > 0 ? pz(r.ausnutzung) : '–'}</td></tr>
+        <tr><td>erforderlicher F_c (alle Fenster gleich) ${iS('soFcErf')}</td><td class="zahl">${isNaN(r.fcErf) ? '–' : f2(r.fcErf)}</td><td>S_zul · A_G / Σ(A_w · g)</td></tr>
+      </table></div>
+      <h3>Aufbau von S_zul ${iS('soWasserfall')}</h3>
+      ${wasserfall(r)}
+      <p class="hinweis">Wertetabelle zum Diagramm (Vorzeichen wie Tab. 8, negativ = Abzug):</p>
+      <div class="tabwrap"><table class="tab">
+        <tr><th>Säule</th><th class="zahl">Wert</th><th class="zahl">von</th><th class="zahl">bis</th></tr>
+        ${sommerWasserfall(r.s, r.sZul, r.sVorh).balken.map(b => `<tr><td>${b.name}</td><td class="zahl">${fmtS(b.wert)}</td><td class="zahl">${fmtS(b.von)}</td><td class="zahl">${fmtS(b.bis)}</td></tr>`).join('')}
       </table></div>
       <h3>Fenster</h3>
       <div class="tabwrap"><table class="tab">
-        <tr><th>Nr</th><th>Orient.</th><th class="zahl">Neig. °</th><th class="zahl">A_w m²</th><th class="zahl">g</th><th class="zahl">F_c</th><th class="zahl">F_s</th><th class="zahl">g_tot</th><th class="zahl">A_w·g_tot</th><th class="zahl">Tab. 6</th></tr>${fz}
+        <tr><th>Nr</th><th>Orient.</th><th class="zahl">Neig. °</th><th class="zahl">A_w m²</th><th class="zahl">g</th><th class="zahl">F_c</th><th class="zahl">F_s</th><th class="zahl">g_tot</th><th class="zahl">A_w·g_tot</th><th class="zahl">Tab. 6 ${iS('soGrenz6')}</th></tr>${fz}
       </table></div>
-      <h3>Variantenvergleich Sonnenschutz (alle Fenster gleich, F_s je Fenster bleibt)</h3>
+      <h3>Variantenvergleich Sonnenschutz (alle Fenster gleich, F_s je Fenster bleibt) ${iS('soVarianten')}</h3>
       ${diagramm(varianten, r.sZul)}
       <p class="hinweis">Wertetabelle zum Diagramm:</p>
       <div class="tabwrap"><table class="tab">
@@ -126,6 +159,9 @@
     if (!$('sec-sommer')) return;
     zeile({ orient: 'S', b: '', h: '' });
     $('so-plus').addEventListener('click', () => zeile());
+    ['so-l', 'so-t', 'so-hr'].forEach(id => $(id).addEventListener('input', skizze));
+    $('so-fenster').addEventListener('input', skizze);
+    $('so-fenster').addEventListener('change', skizze);
     $('so-calc').addEventListener('click', berechne);
     $('so-beispiel').addEventListener('click', () => {
       Object.entries({ 'so-nutzung': 'wg', 'so-region': 'C', 'so-bauart': 'mittel', 'so-nacht': 'erhoeht', 'so-l': '6.00', 'so-t': '5.00', 'so-hr': '2.60', 'so-cwirk': '' })
@@ -134,6 +170,7 @@
       $('so-fenster').innerHTML = '';
       zeile({ orient: 'S', neigung: 90, b: 3.20, h: 2.50, g: 0.50, fc: 'raffstore_45' });
       zeile({ orient: 'W', neigung: 90, b: 1.25, h: 2.40, g: 0.50, fc: 'raffstore_45' });
+      skizze();
       berechne();
     });
   });

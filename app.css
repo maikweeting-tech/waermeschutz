@@ -270,3 +270,36 @@ body.einsteiger #erg-zus { order: -1; }
 @media (max-width: 600px) { .schritt { flex-wrap: wrap; } .schritt > .btn { margin-left: 40px; } }
 @media print { body.einsteiger .profi { display: block !important; } body.einsteiger #ergebnis:not([hidden]) { display: block; } }
 .tab td.zentriert { text-align: center; }
+/* Prinzipskizzen (skizzen.js) im Info-Fenster und als Live-Skizze */
+svg.skizze { width: 100%; height: auto; display: block; font-family: system-ui, sans-serif; }
+#infobox .info-skizze { margin-top: 8px; background: var(--flaeche2); border-radius: 6px; padding: 4px; }
+.live-skizze { max-width: 420px; margin: 10px 0; }
+.live-skizze:empty { display: none; }
+.skizze .sk-text { fill: var(--text); font-size: 11px; }
+.skizze .sk-fett { font-weight: 700; }
+.skizze .sk-klein { font-size: 10px; fill: var(--text2); }
+.skizze .sk-warn { fill: var(--rot); font-weight: 700; }
+.skizze .sk-pfeil, .skizze .sk-mass { stroke: var(--text); stroke-width: 1.5; fill: none; }
+.skizze .sk-mass { stroke-width: 1; }
+.skizze .sk-pfspitze { fill: var(--text); }
+.skizze .sk-sonne { stroke: #D89614; stroke-width: 2; }
+.skizze .sk-sonne-weg { stroke: #D89614; stroke-width: 1; stroke-dasharray: 4 3; }
+.skizze .sk-wasser { stroke: var(--blau); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.skizze .sk-mauer { fill: #C9B8A4; stroke: var(--text2); stroke-width: .8; }
+.skizze .sk-daemm { fill: #F2E27A; stroke: var(--text2); stroke-width: .8; }
+.skizze .sk-holz { fill: #B07A45; stroke: var(--text2); stroke-width: .8; }
+.skizze .sk-stahl { fill: #7A8594; }
+.skizze .sk-spalt { fill: var(--blau); }
+.skizze .sk-kies { fill: #BDBDBD; }
+.skizze .sk-abdicht { fill: #333; }
+.skizze .sk-innen { fill: #F6E3D8; }
+.skizze .sk-aussen { fill: #DDEAF4; }
+.skizze .sk-kreis, .skizze .sk-duenn { fill: none; stroke: var(--text2); stroke-width: 1; }
+.skizze .sk-glas { stroke: var(--blau); stroke-width: 4; }
+.skizze .sk-rahmen { fill: #E8E8E8; stroke: var(--text2); }
+.skizze .sk-glasf { fill: #BFD9EE; stroke: var(--blau); }
+.skizze .sk-raum { fill: none; stroke: var(--text); stroke-width: 3; }
+.skizze .sk-ag { fill: var(--rost); fill-opacity: .12; }
+.skizze .sk-fenster { fill: #BFD9EE; stroke: var(--blau); stroke-width: 1.5; }
+.skizze .sk-dachf { fill: #BFD9EE; fill-opacity: .7; stroke: var(--blau); stroke-dasharray: 3 2; }
+@media print { .live-skizze { break-inside: avoid; } }
