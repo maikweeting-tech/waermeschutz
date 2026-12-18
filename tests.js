@@ -385,6 +385,15 @@ pruefe('Ausgabe 2026-05: Werte fehlen → keine Rechnung', sommerNachweis({ ...r
 pruefe('Ausgabe 2026-05: Variantenvergleich leer', sommerVarianten({ ...raumBsp, ausgabe: '2026-05' }, ['ohne']).length, 0);
 pruefe('Ausgabe 2026-05: Datensatz bewusst leer (keine Werte aus dem Gedächtnis)', SOMMER_AUSGABEN['2026-05'], null);
 
+// ── Glasarten Schneider Tafel 10.46b ──
+pruefe('Tafel 10.46b: 16 Glasarten', GLAS_G.typen.length, 16);
+pruefe('Tafel 10.46b: 3-fach WSG U_g 0,7 → g 0,50, Spalte dreifach', [glasAuswahl('glas:wsg3_07').g, glasAuswahl('glas:wsg3_07').verglasung].join('|'), '0.5|dreifach');
+pruefe('Tafel 10.46b: 2-fach WSG U_g 1,1 → g 0,60, τ_e 0,52', [glasAuswahl('glas:wsg2_11').g, glasAuswahl('glas:wsg2_11').typ.tauE].join('|'), '0.6|0.52');
+pruefe('Tafel 10.46b: Sonnenschutzglas 3-fach 0,7 → g 0,24 ≤ 0,40', glasAuswahl('glas:ssg3_07_24').g <= SOMMER.gSchutzglas, true);
+pruefe('Glasauswahl „von Hand“ liefert kein g', [glasAuswahl('zweifach').g, glasAuswahl('zweifach').verglasung].join('|'), '|zweifach');
+const sGlas = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'raffstore_45', { g: glasAuswahl('glas:ssg2_12_25').g, verglasung: 'zweifach' })] });
+pruefe('Sonnenschutzglas 2-fach g 0,25 + Raffstore: F_c 0,30 (Spalte g ≤ 0,40), S_vorh = 4 · 0,25 · 0,30 / 30 = 0,0100', [sGlas.fenster[0].Fc, fmtS(sGlas.sVorh)].join(' '), '0.3 0,0100');
+
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
 for (const f of ['app.js', 'sommer.js', 'sw.js', 'skizzen.js']) {
   let fehlerText = '';

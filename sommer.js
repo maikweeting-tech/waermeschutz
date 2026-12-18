@@ -9,6 +9,7 @@
   const fcOpt = (nurNachweis) => SOMMER.fc.filter(z => !nurNachweis || !z.nurInfo)
     .map(z => `<option value="${z.id}">${escS(z.text)} (Z. ${z.zeile})</option>`).join('');
   const iS = k => (typeof info === 'function' ? info(k) : '');
+  const glasOpt = GLAS_G.typen.map(t => `<option value="glas:${t.id}">${escS(t.text)} → g ${f2(t.g)}</option>`).join('');
   const orOpt = SOMMER.orient.map(o => `<option${o === 'S' ? ' selected' : ''}>${o}</option>`).join('');
 
   function zeile(f = {}) {
@@ -20,7 +21,7 @@
       <td><input type="number" class="so-h" value="${f.h ?? ''}" step="any" min="0" style="width:68px"></td>
       <td><input type="number" class="so-n" value="${f.anzahl ?? 1}" step="1" min="0" style="width:52px"></td>
       <td><input type="number" class="so-g" value="${f.g ?? 0.50}" step="any" min="0" max="1" style="width:62px"></td>
-      <td><select class="so-vg" style="min-width:72px"><option value="dreifach">3-fach</option><option value="zweifach">2-fach</option></select></td>
+      <td><select class="so-vg" style="min-width:110px;font-size:.82rem"><option value="dreifach">3-fach (g von Hand)</option><option value="zweifach">2-fach (g von Hand)</option><optgroup label="Tafel 10.46b – setzt g">${glasOpt}</optgroup></select></td>
       <td><select class="so-fc" style="min-width:180px;font-size:.82rem">${fcOpt(true)}</select></td>
       <td><input type="number" class="so-gtot" step="any" min="0" max="1" placeholder="–" style="width:62px"></td>
       <td><input type="number" class="so-fs" value="${f.fs ?? 1}" step="any" min="0" max="1" style="width:62px"></td>
@@ -28,6 +29,8 @@
       <td><button type="button" class="btn so-weg" title="Zeile löschen">✕</button></td>`;
     if (f.orient) tr.querySelector('.so-or').value = f.orient;
     if (f.fc) tr.querySelector('.so-fc').value = f.fc;
+    if (f.glas) tr.querySelector('.so-vg').value = f.glas;
+    tr.querySelector('.so-vg').addEventListener('change', e => { const a = glasAuswahl(e.target.value); if (a.g !== null) tr.querySelector('.so-g').value = a.g; });
     tr.querySelector('.so-weg').addEventListener('click', () => { tr.remove(); skizze(); });
     $('so-fenster').appendChild(tr);
     skizze();
@@ -45,7 +48,7 @@
     const fenster = [...$('so-fenster').rows].map(tr => {
       const q = c => tr.querySelector(c);
       return { orient: q('.so-or').value, neigung: zahl(q('.so-neig').value), b: zahl(q('.so-b').value), h: zahl(q('.so-h').value),
-        anzahl: zahl(q('.so-n').value), g: zahl(q('.so-g').value), verglasung: q('.so-vg').value, fc: q('.so-fc').value,
+        anzahl: zahl(q('.so-n').value), g: zahl(q('.so-g').value), verglasung: glasAuswahl(q('.so-vg').value).verglasung, fc: q('.so-fc').value,
         gtot: zahl(q('.so-gtot').value) || undefined, fs: zahl(q('.so-fs').value), verschattet: q('.so-vs').checked };
     });
     return { ausgabe: $('so-ausgabe').value, nutzung: $('so-nutzung').value, region: $('so-region').value, nacht: $('so-nacht').value, passiv: $('so-passiv').checked,

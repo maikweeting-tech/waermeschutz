@@ -457,6 +457,12 @@ function sommerAchse(yMinW, yMaxW) {
   for (let t = yMinR; t <= yMax + 1e-9; t += schritt) ticks.push(Math.round(t * 1e6) / 1e6);
   return { yMin: yMinR, yMax, schritt, ticks };
 }
+// Glasart aus Tafel 10.46b: Auswahlwert 'dreifach' / 'zweifach' (g von Hand) oder 'glas:<id>' → { verglasung, g | null }
+function glasAuswahl(wert) {
+  if (!String(wert).startsWith('glas:')) return { verglasung: wert, g: null, typ: null };
+  const t = GLAS_G.typen.find(x => x.id === wert.slice(5));
+  return t ? { verglasung: t.verglasung, g: t.g, typ: t } : { verglasung: 'dreifach', g: null, typ: null };
+}
 // Diagrammdaten: Säulen S_vorh je Variante, S_zul als Linie
 function sommerDiagramm(varianten, sZul) {
   const werte = varianten.map(v => v.sVorh).concat([sZul]);

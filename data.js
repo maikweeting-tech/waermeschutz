@@ -461,3 +461,28 @@ const SOMMER = {
 // 2026-05: Werte fehlen noch (null) – werden erst eingetragen, wenn der Nutzer Tab. 6–8 aus DIN 4108-2:2026-05
 // liefert (Z mit Tabellenangabe). Bis dahin rechnet die App mit 2026-05 nicht. Keine Werte aus dem Gedächtnis.
 const SOMMER_AUSGABEN = { '2013-02': SOMMER, '2026-05': null };
+
+// U_g, Gesamtenergiedurchlassgrad g⊥ und Transmissionsgrad τ_e von Verglasungen (Anhaltswerte nach DIN 4108-4)
+// Z – Schneider Bautabellen, Tafel 10.46b (S. 10.46), Foto des Nutzers 18.12.2026. Herstellerangaben (DIN EN 410) gehen vor.
+// verglasung: Spalte für Tab. 7 (F_c). Annahme: Einfachglas → Spalte „zweifach“ (Tab. 7 kennt kein Einfachglas).
+const GLAS_G = {
+  quelle: 'Schneider Tafel 10.46b (DIN 4108-4, Anhaltswerte)', q: 'Z', geprueft: '',
+  typen: [
+    { id: 'einfach',        text: 'Einfachglas',                                         ug: 5.8, g: 0.87, tauE: 0.85, verglasung: 'zweifach' },
+    { id: 'zwei_luft',      text: 'Zweifachglas, Luft, ohne Beschichtung',               ug: 2.9, g: 0.78, tauE: 0.73, verglasung: 'zweifach' },
+    { id: 'drei_luft',      text: 'Dreifachglas, Luft, ohne Beschichtung',               ug: 2.0, g: 0.70, tauE: 0.63, verglasung: 'dreifach' },
+    { id: 'wsg2_17',        text: 'Wärmedämmglas 2-fach, Argon, 1 Beschichtung, U_g 1,7', ug: 1.7, g: 0.72, tauE: 0.60, verglasung: 'zweifach' },
+    { id: 'wsg2_14',        text: 'Wärmedämmglas 2-fach, Argon, 1 Beschichtung, U_g 1,4', ug: 1.4, g: 0.67, tauE: 0.58, verglasung: 'zweifach' },
+    { id: 'wsg2_12',        text: 'Wärmedämmglas 2-fach, Argon, 1 Beschichtung, U_g 1,2', ug: 1.2, g: 0.65, tauE: 0.54, verglasung: 'zweifach' },
+    { id: 'wsg2_11',        text: 'Wärmedämmglas 2-fach, Argon, 1 Beschichtung, U_g 1,1', ug: 1.1, g: 0.60, tauE: 0.52, verglasung: 'zweifach' },
+    { id: 'wsg3_08',        text: 'Wärmedämmglas 3-fach, Argon, 2 Beschichtungen, U_g 0,8', ug: 0.8, g: 0.60, tauE: 0.50, verglasung: 'dreifach' },
+    { id: 'wsg3_07',        text: 'Wärmedämmglas 3-fach, Argon, 2 Beschichtungen, U_g 0,7', ug: 0.7, g: 0.50, tauE: 0.39, verglasung: 'dreifach' },
+    { id: 'ssg2_13_48',     text: 'Sonnenschutzglas 2-fach, Argon, U_g 1,3, g 0,48',     ug: 1.3, g: 0.48, tauE: 0.44, verglasung: 'zweifach' },
+    { id: 'ssg2_12_37',     text: 'Sonnenschutzglas 2-fach, Argon, U_g 1,2, g 0,37',     ug: 1.2, g: 0.37, tauE: 0.34, verglasung: 'zweifach' },
+    { id: 'ssg2_12_25',     text: 'Sonnenschutzglas 2-fach, Argon, U_g 1,2, g 0,25',     ug: 1.2, g: 0.25, tauE: 0.21, verglasung: 'zweifach' },
+    { id: 'ssg2_11_36',     text: 'Sonnenschutzglas 2-fach, Argon, U_g 1,1, g 0,36',     ug: 1.1, g: 0.36, tauE: 0.33, verglasung: 'zweifach' },
+    { id: 'ssg2_11_27',     text: 'Sonnenschutzglas 2-fach, Argon, U_g 1,1, g 0,27',     ug: 1.1, g: 0.27, tauE: 0.24, verglasung: 'zweifach' },
+    { id: 'ssg3_07_24',     text: 'Sonnenschutzglas 3-fach, Argon, U_g 0,7, g 0,24',     ug: 0.7, g: 0.24, tauE: 0.21, verglasung: 'dreifach' },
+    { id: 'ssg3_07_34',     text: 'Sonnenschutzglas 3-fach, Argon, U_g 0,7, g 0,34',     ug: 0.7, g: 0.34, tauE: 0.29, verglasung: 'dreifach' }
+  ]
+};
