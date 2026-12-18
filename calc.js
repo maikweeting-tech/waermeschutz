@@ -384,35 +384,37 @@ function bauteilListeErgaenzen(liste, b) {
 const fmtS = v => v.toFixed(4).replace('.', ',');
 const REGION_IDX = { A: 0, B: 1, C: 2 };
 
-function bauartAusCwirk(cwirkJeAG) {
-  const g = SOMMER.bauartGrenzen;
+function sommerDaten(ausgabe) { return SOMMER_AUSGABEN[ausgabe || '2013-02'] || null; }
+function bauartAusCwirk(cwirkJeAG, S) {
+  const g = (S && S.bauartGrenzen) || SOMMER.bauartGrenzen;   // auch als Callback von map() nutzbar
   return cwirkJeAG < g.leichtUnter ? 'leicht' : cwirkJeAG > g.schwerUeber ? 'schwer' : 'mittel';
 }
-function fcEintrag(id) { return SOMMER.fc.find(x => x.id === id); }
+function fcEintrag(id, S = SOMMER) { return S.fc.find(x => x.id === id); }
 // Spalte der Tab. 7: g ≤ 0,40 → Sonnenschutzglas, sonst nach Verglasung zwei-/dreifach
-function fcWert(id, g, verglasung) {
-  const z = fcEintrag(id);
+function fcWert(id, g, verglasung, S = SOMMER) {
+  const z = fcEintrag(id, S);
   if (!z) return NaN;
-  return g <= SOMMER.gSchutzglas ? z.schutzglas : (verglasung === 'zweifach' ? z.zweifach : z.dreifach);
+  return g <= S.gSchutzglas ? z.schutzglas : (verglasung === 'zweifach' ? z.zweifach : z.dreifach);
 }
 
-// e = { nutzung:'wg'|'nwg', region:'A'|'B'|'C', bauart, nacht:'ohne'|'erhoeht'|'hoch', passiv:bool, l, t, h [m],
+// e = { ausgabe:'2013-02'|'2026-05' (Standard 2013-02), nutzung:'wg'|'nwg', region:'A'|'B'|'C', bauart, nacht:'ohne'|'erhoeht'|'hoch', passiv:bool, l, t, h [m],
 //       fenster:[{ b, h [m], anzahl, orient, neigung [°], g, verglasung, fc (Tab.-7-id), gtot (Herstellerwert, optional), fs (bauliche Verschattung, Standard 1), verschattet }] }
 function sommerNachweis(e) {
-  const S = SOMMER;
+  const S = sommerDaten(e.ausgabe);
+  if (!S) return { werteFehlen: true, ausgabe: e.ausgabe };
   const tAns = Math.min(e.t, S.tiefeFaktor * e.h);
   const AG = e.l * tAns;
   const fen = e.fenster.filter(f => f.b > 0 && f.h > 0 && (f.anzahl ?? 1) > 0).map(f => {
     const Aw = f.b * f.h * (f.anzahl ?? 1);
     const geneigt = f.neigung <= S.neigungGrenze;
     const hersteller = f.gtot > 0;
-    const Fc = hersteller ? f.gtot / f.g : fcWert(f.fc, f.g, f.verglasung);
+    const Fc = hersteller ? f.gtot / f.g : fcWert(f.fc, f.g, f.verglasung, S);
     const Fs = f.fs > 0 ? f.fs : 1;
     const gtot = (hersteller ? f.gtot : f.g * Fc) * Fs;
     const grenz6 = geneigt ? S.tab6.geneigt : (S.nordTab6.includes(f.orient) ? S.tab6.senkrechtNord : S.tab6.senkrecht);
-    return { ...f, Aw, geneigt, Fc, Fs, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc) || {}).lage,
+    return { ...f, Aw, geneigt, Fc, Fs, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc, S) || {}).lage,
       nordS5: !geneigt && (S.nordS5.includes(f.orient) || !!f.verschattet), schutzglas: f.g <= S.gSchutzglas,
-      nurInfo: !hersteller && !!(fcEintrag(f.fc) || {}).nurInfo };
+      nurInfo: !hersteller && !!(fcEintrag(f.fc, S) || {}).nurInfo };
   });
   const sum = fn => fen.reduce((a, f) => a + fn(f), 0);
   const Aw = sum(f => f.Aw), AwG = sum(f => f.AwG);
@@ -430,7 +432,7 @@ function sommerNachweis(e) {
   const s6 = e.passiv ? S.s6[e.bauart] : 0;
   const sZul = s1 + s2 + s3 + s4 + s5 + s6;
   const sumAg = sum(f => f.Aw * f.g * f.Fs);
-  return { tAns, tBegrenzt: tAns < e.t, AG, fenster: fen, Aw, fWG, grenz6, verzichtA, ausnB,
+  return { ausgabe: e.ausgabe || '2013-02', quelle: S.quelle, geprueft: S.geprueft, tAns, tBegrenzt: tAns < e.t, AG, fenster: fen, Aw, fWG, grenz6, verzichtA, ausnB,
     nachweisNoetig: !verzichtA && !ausnB, sVorh, s: [s1, s2, s3, s4, s5, s6], sZul,
     ok: sVorh <= sZul, ausnutzung: sVorh / sZul, sZulNichtPositiv: sZul <= 0,
     fcErf: sZul > 0 && sumAg > 0 ? sZul * AG / sumAg : NaN,
@@ -438,9 +440,11 @@ function sommerNachweis(e) {
 }
 // Variantenvergleich: gleicher Raum, alle Fenster mit derselben Sonnenschutzvorrichtung (Herstellerwerte g_tot entfallen)
 function sommerVarianten(e, fcIds) {
+  const S = sommerDaten(e.ausgabe);
+  if (!S) return [];
   return fcIds.map(id => {
     const r = sommerNachweis({ ...e, fenster: e.fenster.map(f => ({ ...f, fc: id, gtot: undefined })) });
-    return { id, text: fcEintrag(id).text, sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung };
+    return { id, text: fcEintrag(id, S).text, sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung };
   });
 }
 // Diagrammdaten: Säulen S_vorh je Variante, y-Achse von min(0; Werte) bis max(Werte, S_zul) + 10 %, Teilung 0,02 / 0,05 / 0,1
