@@ -255,9 +255,12 @@
 
   <!-- ── Sommerlicher Wärmeschutz (DIN 4108-2, 8.3) ── -->
   <section class="karte" id="sec-sommer">
-    <h2>Sommerlicher Wärmeschutz <span class="hinweis">(DIN 4108-2:2013-02, 8.3 – kritischer Raum)</span></h2>
+    <h2>Sommerlicher Wärmeschutz <span class="hinweis">(DIN 4108-2, 8.3 – kritischer Raum)</span></h2>
     <p class="hinweis">Sonneneintragskennwertverfahren: S<sub>vorh</sub> ≤ S<sub>zul</sub>. Tabellenwerte noch ungeprüft – gegen Norm / Schneider Bautabellen prüfen.
       <button type="button" class="btn" id="so-beispiel">Beispiel laden</button></p>
+    <div class="reihe">
+      <label class="feld">Normausgabe DIN 4108-2<select id="so-ausgabe"><option value="2013-02">2013-02</option><option value="2026-05">2026-05 (Werte fehlen noch)</option></select></label>
+    </div>
     <div class="reihe drei">
       <label class="feld">Nutzung<select id="so-nutzung"><option value="wg">Wohngebäude</option><option value="nwg">Nichtwohngebäude</option></select></label>
       <label class="feld">Sommerklimaregion (Bild 1)<select id="so-region"><option value="A">A sommerkühl</option><option value="B" selected>B gemäßigt</option><option value="C">C sommerheiß</option></select></label>

@@ -39,8 +39,8 @@
         anzahl: zahl(q('.so-n').value), g: zahl(q('.so-g').value), verglasung: q('.so-vg').value, fc: q('.so-fc').value,
         gtot: zahl(q('.so-gtot').value) || undefined, fs: zahl(q('.so-fs').value), verschattet: q('.so-vs').checked };
     });
-    return { nutzung: $('so-nutzung').value, region: $('so-region').value, nacht: $('so-nacht').value, passiv: $('so-passiv').checked,
-      bauart: cw > 0 ? bauartAusCwirk(cw) : $('so-bauart').value, cwirk: cw > 0 ? cw : null,
+    return { ausgabe: $('so-ausgabe').value, nutzung: $('so-nutzung').value, region: $('so-region').value, nacht: $('so-nacht').value, passiv: $('so-passiv').checked,
+      bauart: cw > 0 ? bauartAusCwirk(cw, sommerDaten($('so-ausgabe').value) || SOMMER) : $('so-bauart').value, cwirk: cw > 0 ? cw : null,
       l: zahl($('so-l').value), t: zahl($('so-t').value), h: zahl($('so-hr').value), fenster };
   }
 
@@ -78,6 +78,7 @@
     out.hidden = false;
     if (m.length) { out.innerHTML = `<div class="hinweis-box">${m.map(escS).join('<br>')}</div>`; return; }
     const r = sommerNachweis(e);
+    if (r.werteFehlen) { out.innerHTML = `<div class="hinweis-box">Für DIN 4108-2:${escS(e.ausgabe)} sind noch keine Tabellenwerte hinterlegt (Tab. 6–8 fehlen). Bitte die Werte aus der Norm liefern oder Ausgabe 2013-02 wählen.</div>`; return; }
     const reg = { A: 'A sommerkühl', B: 'B gemäßigt', C: 'C sommerheiß' }[e.region];
     const fz = r.fenster.map((f, i) => `<tr><td>${i + 1}</td><td>${f.orient}</td><td class="zahl">${f.neigung}</td>
       <td class="zahl">${f2(f.Aw)}</td><td class="zahl">${f2(f.g)}</td><td class="zahl">${f2(f.Fc)}${f.gtot && e.fenster[i] && e.fenster[i].gtot ? ' (Herst.)' : ''}</td>
@@ -89,7 +90,7 @@
     const varianten = sommerVarianten(e, ['ohne', 'innen_hell', 'rollladen_34', 'raffstore_45'])
       .concat([{ id: 'eingabe', text: 'eigene Eingabe (wie oben)', sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung }]);
     out.innerHTML = `
-      <h3>Ergebnis sommerlicher Wärmeschutz</h3>
+      <h3>Ergebnis sommerlicher Wärmeschutz (DIN 4108-2:${escS(r.ausgabe)})</h3>
       <p><span class="badge ${r.ok ? 'ok' : 'nok'}">${r.ok ? '✓ S_vorh ≤ S_zul – erfüllt' : '✗ S_vorh > S_zul – nicht erfüllt'}</span>
          &nbsp;${escS(nachweisText)}</p>
       ${r.sZulNichtPositiv ? '<div class="hinweis-box">S_zul ≤ 0: Mit diesen Randbedingungen kann das Tabellenverfahren nicht erfüllt werden. Fensterfläche, Nachtlüftung oder Bauart ändern oder thermische Simulation (8.4).</div>' : ''}
@@ -117,8 +118,8 @@
         <tr><th>Sonnenschutz (Tab. 7)</th><th class="zahl">S_vorh</th><th class="zahl">S_zul</th><th class="zahl">Ausnutzung</th><th>Ergebnis</th></tr>
         ${varianten.map(v => `<tr><td>${escS(v.text)}</td><td class="zahl">${fmtS(v.sVorh)}</td><td class="zahl">${fmtS(v.sZul)}</td><td class="zahl">${v.sZul > 0 ? pz(v.ausnutzung) : '–'}</td><td><span class="badge ${v.ok ? 'ok' : 'nok'}">${v.ok ? 'erfüllt' : 'nicht erfüllt'}</span></td></tr>`).join('')}
       </table></div>
-      <p class="hinweis">Tabellenwerte nach ${escS(SOMMER.quelle)} – ${SOMMER.geprueft ? 'geprüft am ' + SOMMER.geprueft : '<b>noch nicht gegen Norm / Schneider geprüft</b>'}.
-        F_s: direkte Eingabe, Quelle ${escS(SOMMER.fs.quelle)} – prüfbedürftig. Nicht enthalten: thermische Simulation (8.4), DIN 4108-2:2026-05.</p>`;
+      <p class="hinweis">Tabellenwerte nach ${escS(r.quelle)} – ${r.geprueft ? 'geprüft am ' + r.geprueft : '<b>noch nicht gegen Norm / Schneider geprüft</b>'}.
+        F_s: direkte Eingabe, Quelle ${escS(SOMMER.fs.quelle)} – prüfbedürftig. Nicht enthalten: thermische Simulation (8.4).</p>`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

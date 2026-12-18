@@ -374,6 +374,13 @@ pruefe('Diagramm: Säulen grün/rot nach S_vorh ≤ S_zul', sdg.saeulen.map(x =>
 const dgn = sommerDiagramm([{ text: 'ohne', sVorh: sx.sVorh }], sx.sZul);
 pruefe('Diagramm: S_zul −0,0184 → Achse −0,1 … 0,4 (Teilung 0,1)', [dgn.schritt, dgn.yMin, dgn.yMax].join('|'), '0.1|-0.1|0.4');
 
+// ── Umschaltung Normausgabe ──
+pruefe('Ausgabe: ohne Angabe = 2013-02', sb.ausgabe, '2013-02');
+pruefe('Ausgabe: 2013-02 ausdrücklich = gleiches S_zul 0,0673', fmtS(sommerNachweis({ ...raumBsp, ausgabe: '2013-02' }).sZul), '0,0673');
+pruefe('Ausgabe 2026-05: Werte fehlen → keine Rechnung', sommerNachweis({ ...raumBsp, ausgabe: '2026-05' }).werteFehlen, true);
+pruefe('Ausgabe 2026-05: Variantenvergleich leer', sommerVarianten({ ...raumBsp, ausgabe: '2026-05' }, ['ohne']).length, 0);
+pruefe('Ausgabe 2026-05: Datensatz bewusst leer (keine Werte aus dem Gedächtnis)', SOMMER_AUSGABEN['2026-05'], null);
+
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
 for (const f of ['app.js', 'sommer.js', 'sw.js']) {
   let fehlerText = '';

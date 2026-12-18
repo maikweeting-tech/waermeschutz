@@ -453,3 +453,8 @@ const SOMMER = {
   // Bauart aus C_wirk/A_G [Wh/(m²K)]: leicht < 50, mittel 50…130, schwer > 130 (Tab. 8 Fußnote b)
   bauartGrenzen: { leichtUnter: 50, schwerUeber: 130 }
 };
+
+// Ausgaben für den sommerlichen Wärmeschutz (Umschaltung in der Oberfläche).
+// 2026-05: Werte fehlen noch (null) – werden erst eingetragen, wenn der Nutzer Tab. 6–8 aus DIN 4108-2:2026-05
+// liefert (Z mit Tabellenangabe). Bis dahin rechnet die App mit 2026-05 nicht. Keine Werte aus dem Gedächtnis.
+const SOMMER_AUSGABEN = { '2013-02': SOMMER, '2026-05': null };
