@@ -414,6 +414,9 @@ const SOMMER = {
   ostSuedWest: ['O', 'SO', 'S', 'SW', 'W'],
   // 8.2.2 b – Verzicht bei Wohngebäuden
   ausnahmeWG: { fwgMax: 0.35, fcMaxG: 0.30, fcMaxSchutzglas: 0.35 },
+  // Bauliche Verschattung F_s (Überhänge, Seitenblenden): direkte Eingabe je Fenster, g_tot = g · F_c · F_s.
+  // G – Annahme: DIN 4108-2:2013-02, 8.3.2 verweist für F_s auf DIN V 18599-2 – gegen Normtext prüfen.
+  fs: { standard: 1.0, quelle: 'DIN 4108-2:2013-02, 8.3.2 → DIN V 18599-2 (Verweis aus dem Gedächtnis)', q: 'G', geprueft: '' },
   gSchutzglas: 0.40,         // g ≤ 0,40 = Sonnenschutzglas (Tab. 7 Spalte, S3)
   // Tab. 7 – Anhaltswerte F_c; Spalten: zweifach / dreifach (g > 0,40), schutzglas (g ≤ 0,40, zweifach)
   // nurInfo: Fußnote e – nicht für den Nachweis verwenden

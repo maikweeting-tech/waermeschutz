@@ -397,7 +397,7 @@ function fcWert(id, g, verglasung) {
 }
 
 // e = { nutzung:'wg'|'nwg', region:'A'|'B'|'C', bauart, nacht:'ohne'|'erhoeht'|'hoch', passiv:bool, l, t, h [m],
-//       fenster:[{ b, h [m], anzahl, orient, neigung [°], g, verglasung, fc (Tab.-7-id), gtot (Herstellerwert, optional), verschattet }] }
+//       fenster:[{ b, h [m], anzahl, orient, neigung [°], g, verglasung, fc (Tab.-7-id), gtot (Herstellerwert, optional), fs (bauliche Verschattung, Standard 1), verschattet }] }
 function sommerNachweis(e) {
   const S = SOMMER;
   const tAns = Math.min(e.t, S.tiefeFaktor * e.h);
@@ -407,9 +407,10 @@ function sommerNachweis(e) {
     const geneigt = f.neigung <= S.neigungGrenze;
     const hersteller = f.gtot > 0;
     const Fc = hersteller ? f.gtot / f.g : fcWert(f.fc, f.g, f.verglasung);
-    const gtot = hersteller ? f.gtot : f.g * Fc;
+    const Fs = f.fs > 0 ? f.fs : 1;
+    const gtot = (hersteller ? f.gtot : f.g * Fc) * Fs;
     const grenz6 = geneigt ? S.tab6.geneigt : (S.nordTab6.includes(f.orient) ? S.tab6.senkrechtNord : S.tab6.senkrecht);
-    return { ...f, Aw, geneigt, Fc, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc) || {}).lage,
+    return { ...f, Aw, geneigt, Fc, Fs, gtot, AwG: Aw * gtot, grenz6, lage: (fcEintrag(f.fc) || {}).lage,
       nordS5: !geneigt && (S.nordS5.includes(f.orient) || !!f.verschattet), schutzglas: f.g <= S.gSchutzglas,
       nurInfo: !hersteller && !!(fcEintrag(f.fc) || {}).nurInfo };
   });
@@ -428,7 +429,7 @@ function sommerNachweis(e) {
   const s5 = Aw ? S.s5 * sum(f => f.nordS5 ? f.Aw : 0) / Aw : 0;
   const s6 = e.passiv ? S.s6[e.bauart] : 0;
   const sZul = s1 + s2 + s3 + s4 + s5 + s6;
-  const sumAg = sum(f => f.Aw * f.g);
+  const sumAg = sum(f => f.Aw * f.g * f.Fs);
   return { tAns, tBegrenzt: tAns < e.t, AG, fenster: fen, Aw, fWG, grenz6, verzichtA, ausnB,
     nachweisNoetig: !verzichtA && !ausnB, sVorh, s: [s1, s2, s3, s4, s5, s6], sZul,
     ok: sVorh <= sZul, ausnutzung: sVorh / sZul, sZulNichtPositiv: sZul <= 0,
@@ -441,4 +442,14 @@ function sommerVarianten(e, fcIds) {
     const r = sommerNachweis({ ...e, fenster: e.fenster.map(f => ({ ...f, fc: id, gtot: undefined })) });
     return { id, text: fcEintrag(id).text, sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung };
   });
+}
+// Diagrammdaten: Säulen S_vorh je Variante, y-Achse von min(0; Werte) bis max(Werte, S_zul) + 10 %, Teilung 0,02 / 0,05 / 0,1
+function sommerDiagramm(varianten, sZul) {
+  const werte = varianten.map(v => v.sVorh).concat([sZul]);
+  const yMax0 = Math.max(...werte) * 1.1, yMin = Math.min(0, sZul);
+  const spanne = yMax0 - yMin, schritt = spanne <= 0.12 ? 0.02 : spanne <= 0.3 ? 0.05 : 0.1;
+  const yMax = Math.ceil(yMax0 / schritt - 1e-9) * schritt, yMinR = Math.floor(yMin / schritt + 1e-9) * schritt;
+  const ticks = [];
+  for (let t = yMinR; t <= yMax + 1e-9; t += schritt) ticks.push(Math.round(t * 1e6) / 1e6);
+  return { yMin: yMinR, yMax, schritt, ticks, saeulen: varianten.map(v => ({ text: v.text, wert: v.sVorh, ok: v.sVorh <= sZul })) };
 }
