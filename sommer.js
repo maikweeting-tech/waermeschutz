@@ -22,6 +22,7 @@
       <td><select class="so-vg" style="min-width:72px"><option value="dreifach">3-fach</option><option value="zweifach">2-fach</option></select></td>
       <td><select class="so-fc" style="min-width:180px;font-size:.82rem">${fcOpt(true)}</select></td>
       <td><input type="number" class="so-gtot" step="any" min="0" max="1" placeholder="–" style="width:62px"></td>
+      <td><input type="number" class="so-fs" value="${f.fs ?? 1}" step="any" min="0" max="1" style="width:62px"></td>
       <td><input type="checkbox" class="so-vs"></td>
       <td><button type="button" class="btn so-weg" title="Zeile löschen">✕</button></td>`;
     if (f.orient) tr.querySelector('.so-or').value = f.orient;
@@ -36,7 +37,7 @@
       const q = c => tr.querySelector(c);
       return { orient: q('.so-or').value, neigung: zahl(q('.so-neig').value), b: zahl(q('.so-b').value), h: zahl(q('.so-h').value),
         anzahl: zahl(q('.so-n').value), g: zahl(q('.so-g').value), verglasung: q('.so-vg').value, fc: q('.so-fc').value,
-        gtot: zahl(q('.so-gtot').value) || undefined, verschattet: q('.so-vs').checked };
+        gtot: zahl(q('.so-gtot').value) || undefined, fs: zahl(q('.so-fs').value), verschattet: q('.so-vs').checked };
     });
     return { nutzung: $('so-nutzung').value, region: $('so-region').value, nacht: $('so-nacht').value, passiv: $('so-passiv').checked,
       bauart: cw > 0 ? bauartAusCwirk(cw) : $('so-bauart').value, cwirk: cw > 0 ? cw : null,
@@ -50,7 +51,26 @@
     if (!gueltig.length) m.push('Mindestens ein Fenster mit Breite und Höhe angeben.');
     if (gueltig.some(f => !(f.g > 0 && f.g <= 1) || !(f.neigung >= 0 && f.neigung <= 90))) m.push('g-Wert (0…1) und Neigung (0…90°) prüfen.');
     if (gueltig.some(f => f.gtot && f.gtot > f.g)) m.push('Herstellerwert g_tot darf nicht größer als g sein.');
+    if (gueltig.some(f => !(f.fs > 0 && f.fs <= 1))) m.push('F_s muss zwischen 0 und 1 liegen (1 = keine bauliche Verschattung).');
     return m;
+  }
+
+  // Säulendiagramm S_vorh je Variante mit S_zul als waagerechter Linie (Werte: sommerDiagramm in calc.js)
+  function diagramm(varianten, sZul) {
+    const d = sommerDiagramm(varianten, sZul);
+    const W = 640, H = 300, L = 56, R = 12, O = 14, U = 34, bw = (W - L - R) / d.saeulen.length;
+    const y = v => O + (H - O - U) * (1 - (v - d.yMin) / (d.yMax - d.yMin));
+    const KURZ = ['ohne', 'innen hell', 'Rollladen ¾', 'Raffstore 45°', 'Eingabe'];
+    const kurz = (t, i) => KURZ[i] || (t.length > 14 ? t.slice(0, 13) + '…' : t);
+    let g = d.ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="#ddd"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11">${fmtS(t).replace(/0+$/, '').replace(/,$/, ',0')}</text>`).join('');
+    g += d.saeulen.map((s, i) => { const x = L + i * bw + bw * 0.18, w = bw * 0.64, y0 = y(Math.max(0, d.yMin)), y1 = y(s.wert);
+      return `<rect x="${x}" y="${Math.min(y0, y1)}" width="${w}" height="${Math.abs(y0 - y1)}" fill="${s.ok ? '#2F6F43' : '#A33232'}"><title>${escS(s.text)}: S_vorh = ${fmtS(s.wert)}</title></rect>
+        <text x="${x + w / 2}" y="${Math.min(y0, y1) - 4}" text-anchor="middle" font-size="11">${fmtS(s.wert)}</text>
+        <text x="${x + w / 2}" y="${H - U + 16}" text-anchor="middle" font-size="10">${escS(kurz(s.text, i))}</text>`; }).join('');
+    if (sZul >= d.yMin && sZul <= d.yMax) g += `<line x1="${L}" x2="${W - R}" y1="${y(sZul)}" y2="${y(sZul)}" stroke="#C25B1F" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="${W - R}" y="${y(sZul) - 5}" text-anchor="end" font-size="11" fill="#C25B1F">S_zul = ${fmtS(sZul)}</text>`;
+    g += `<line x1="${L}" x2="${L}" y1="${O}" y2="${H - U}" stroke="#555"/><text x="14" y="${(O + H - U) / 2}" font-size="11" transform="rotate(-90 14 ${(O + H - U) / 2})" text-anchor="middle">S [–]</text>`;
+    return `<div class="tabwrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="S_vorh je Variante mit S_zul">${g}</svg></div>`;
   }
 
   function berechne() {
@@ -61,12 +81,13 @@
     const reg = { A: 'A sommerkühl', B: 'B gemäßigt', C: 'C sommerheiß' }[e.region];
     const fz = r.fenster.map((f, i) => `<tr><td>${i + 1}</td><td>${f.orient}</td><td class="zahl">${f.neigung}</td>
       <td class="zahl">${f2(f.Aw)}</td><td class="zahl">${f2(f.g)}</td><td class="zahl">${f2(f.Fc)}${f.gtot && e.fenster[i] && e.fenster[i].gtot ? ' (Herst.)' : ''}</td>
-      <td class="zahl">${fmtS(f.gtot)}</td><td class="zahl">${fmtS(f.AwG)}</td><td class="zahl">${pz(f.grenz6)}</td></tr>`).join('');
+      <td class="zahl">${f2(f.Fs)}</td><td class="zahl">${fmtS(f.gtot)}</td><td class="zahl">${fmtS(f.AwG)}</td><td class="zahl">${pz(f.grenz6)}</td></tr>`).join('');
     const sName = ['S1 Nachtlüftung, Bauart, Region', 'S2 Fensterflächenanteil', 'S3 Sonnenschutzglas', 'S4 Fensterneigung ≤ 60°', 'S5 Nord-/verschattete Fenster', 'S6 passive Kühlung'];
     const nachweisText = r.nachweisNoetig ? 'Nachweis nach 8.3 erforderlich'
       : r.verzichtA ? `Kein Nachweis erforderlich: f_WG = ${pz(r.fWG)} < ${pz(r.grenz6)} (8.2.2 a, Tab. 6)`
       : 'Kein Nachweis erforderlich: Ausnahme Wohngebäude 8.2.2 b) erfüllt';
-    const varianten = sommerVarianten(e, ['ohne', 'innen_hell', 'rollladen_34', 'raffstore_45']);
+    const varianten = sommerVarianten(e, ['ohne', 'innen_hell', 'rollladen_34', 'raffstore_45'])
+      .concat([{ id: 'eingabe', text: 'eigene Eingabe (wie oben)', sVorh: r.sVorh, sZul: r.sZul, ok: r.ok, ausnutzung: r.ausnutzung }]);
     out.innerHTML = `
       <h3>Ergebnis sommerlicher Wärmeschutz</h3>
       <p><span class="badge ${r.ok ? 'ok' : 'nok'}">${r.ok ? '✓ S_vorh ≤ S_zul – erfüllt' : '✗ S_vorh > S_zul – nicht erfüllt'}</span>
@@ -87,15 +108,17 @@
       </table></div>
       <h3>Fenster</h3>
       <div class="tabwrap"><table class="tab">
-        <tr><th>Nr</th><th>Orient.</th><th class="zahl">Neig. °</th><th class="zahl">A_w m²</th><th class="zahl">g</th><th class="zahl">F_c</th><th class="zahl">g_tot</th><th class="zahl">A_w·g_tot</th><th class="zahl">Tab. 6</th></tr>${fz}
+        <tr><th>Nr</th><th>Orient.</th><th class="zahl">Neig. °</th><th class="zahl">A_w m²</th><th class="zahl">g</th><th class="zahl">F_c</th><th class="zahl">F_s</th><th class="zahl">g_tot</th><th class="zahl">A_w·g_tot</th><th class="zahl">Tab. 6</th></tr>${fz}
       </table></div>
-      <h3>Variantenvergleich Sonnenschutz (alle Fenster gleich)</h3>
+      <h3>Variantenvergleich Sonnenschutz (alle Fenster gleich, F_s je Fenster bleibt)</h3>
+      ${diagramm(varianten, r.sZul)}
+      <p class="hinweis">Wertetabelle zum Diagramm:</p>
       <div class="tabwrap"><table class="tab">
         <tr><th>Sonnenschutz (Tab. 7)</th><th class="zahl">S_vorh</th><th class="zahl">S_zul</th><th class="zahl">Ausnutzung</th><th>Ergebnis</th></tr>
         ${varianten.map(v => `<tr><td>${escS(v.text)}</td><td class="zahl">${fmtS(v.sVorh)}</td><td class="zahl">${fmtS(v.sZul)}</td><td class="zahl">${v.sZul > 0 ? pz(v.ausnutzung) : '–'}</td><td><span class="badge ${v.ok ? 'ok' : 'nok'}">${v.ok ? 'erfüllt' : 'nicht erfüllt'}</span></td></tr>`).join('')}
       </table></div>
       <p class="hinweis">Tabellenwerte nach ${escS(SOMMER.quelle)} – ${SOMMER.geprueft ? 'geprüft am ' + SOMMER.geprueft : '<b>noch nicht gegen Norm / Schneider geprüft</b>'}.
-        Nicht enthalten: bauliche Verschattung F_s, thermische Simulation (8.4), DIN 4108-2:2026-05.</p>`;
+        F_s: direkte Eingabe, Quelle ${escS(SOMMER.fs.quelle)} – prüfbedürftig. Nicht enthalten: thermische Simulation (8.4), DIN 4108-2:2026-05.</p>`;
   }
 
   document.addEventListener('DOMContentLoaded', () => {

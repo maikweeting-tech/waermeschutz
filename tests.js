@@ -356,6 +356,24 @@ pruefe('Sommer: kleiner Raum f_WG < 10 % → kein Nachweis', sommerNachweis({ ..
 pruefe('Sommer: Tab. 7 – 10 Zeilen, 2 nur informativ', [SOMMER.fc.length, SOMMER.fc.filter(z => z.nurInfo).length].join(','), '10,2');
 pruefe('Sommer: Tabellenwerte noch ungeprüft (geprueft leer)', SOMMER.geprueft, '');
 
+// ── Bauliche Verschattung F_s und Diagrammdaten ──
+const raumFs = { ...raumBsp, fenster: [{ ...raumBsp.fenster[0], fs: 0.80 }, raumBsp.fenster[1]] };
+const sfs = sommerNachweis(raumFs);
+pruefe('F_s: g_tot F1 = 0,50 · 0,25 · 0,80 = 0,1000', fmtS(sfs.fenster[0].gtot), '0,1000');
+pruefe('F_s: S_vorh = (8 · 0,100 + 3 · 0,125)/30 = 1,175/30', fmtS(sfs.sVorh), '0,0392');
+pruefe('F_s: S_zul unverändert 0,0673', fmtS(sfs.sZul), '0,0673');
+pruefe('F_s: F_c,erf = 0,0673 · 30 / (8 · 0,5 · 0,8 + 3 · 0,5) = 2,019/4,70', fmtS(sfs.fcErf), '0,4296');
+pruefe('F_s: Standard ohne Eingabe = 1', sb.fenster[0].Fs, 1);
+pruefe('F_s bleibt im Variantenvergleich: ohne = (3,20 + 1,50)/30', fmtS(sommerVarianten(raumFs, ['ohne'])[0].sVorh), '0,1567');
+const shf = sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 2.00, 2.00, 'ohne', { g: 0.60, gtot: 0.15, fs: 0.50 })] });
+pruefe('F_s mit Herstellerwert: 4 · 0,15 · 0,50 / 30 = 0,0100', fmtS(shf.sVorh), '0,0100');
+pruefe('F_s: Wert in SOMMER als G markiert, ungeprüft', [SOMMER.fs.q, SOMMER.fs.geprueft].join('|'), 'G|');
+const sdg = sommerDiagramm(vb, sb.sZul);
+pruefe('Diagramm: y bis 0,1833 · 1,1 = 0,2017 → Teilung 0,05, Achse 0 … 0,25', [sdg.schritt, sdg.yMin, sdg.yMax, sdg.ticks.length].join('|'), '0.05|0|0.25|6');
+pruefe('Diagramm: Säulen grün/rot nach S_vorh ≤ S_zul', sdg.saeulen.map(x => x.ok).join(','), 'false,false,true');
+const dgn = sommerDiagramm([{ text: 'ohne', sVorh: sx.sVorh }], sx.sZul);
+pruefe('Diagramm: S_zul −0,0184 → Achse −0,1 … 0,4 (Teilung 0,1)', [dgn.schritt, dgn.yMin, dgn.yMax].join('|'), '0.1|-0.1|0.4');
+
 // ── Syntax aller Skripte der Oberfläche (app.js wird sonst nicht geladen) ──
 for (const f of ['app.js', 'sommer.js', 'sw.js']) {
   let fehlerText = '';
