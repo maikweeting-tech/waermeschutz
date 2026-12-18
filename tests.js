@@ -180,6 +180,27 @@ pruefe('Fall 3: zwei Ebenen', g3.ebenen.map(e => e.k).join(), '2,4');
 pruefe('Fall 3: Ebene 1 trocknet zuerst', g3.verd.variante, 't1');
 pruefe('Fall 3: M_ev', fmtU(g3.mev), '1,08');
 
+// ── Grenzwert 0,5 kg/m² an kapillar nicht wasseraufnahmefähiger Schicht (DIN 4108-3) ──
+// Innenschicht 1,5 cm λ 0,7 μ 80 (s_d 1,20) | MW 12 cm λ 0,04 μ 1 (s_d 0,12) | Außenschicht 2 cm λ 0,2 μ 50 (s_d 1,00)
+// R_T = 0,25 + 0,0214 + 3,000 + 0,100 + 0,04 = 3,411 m²K/W
+// θ (MW/außen) = 20 − 25 · (0,25 + 0,0214 + 3,000) / 3,411 = −3,97 °C → p_sat = 610,5·e^(21,875·(−3,97)/261,53) = 438 Pa
+// p_i = 0,5 · 2337 = 1168 Pa, p_e = 0,8 · 401 = 321 Pa; eine Ebene bei Σs_d = 1,32 m
+// g_i = 2e-10 · (1168 − 438) / 1,32 = 1,107e-7; g_e = 2e-10 · (438 − 321) / 1,00 = 2,34e-8 kg/(m²s)
+// M_c = (1,107e-7 − 2,34e-8) · 7,776e6 s = 0,861 − 0,182 = 0,68 kg/m²  (0,5 < 0,68 ≤ 1,0)
+// M_ev = 2e-10 · (500/1,32 + 500/1,00) · 7,776e6 = 1,37 kg/m² ≥ M_c
+const nkWand = nkMw => [L3('Innenschicht', 1.5, 0.7, 80), { ...L3('MW', 12, 0.04, 1), nk: nkMw }, L3('Außenschicht', 2, 0.2, 50)];
+const gK0 = glaser(nkWand(false), 'horizontal', false), gK1 = glaser(nkWand(true), 'horizontal', false);
+pruefe('n. k.: R_T', fmtR(gK0.RT), '3,411');
+pruefe('n. k.: θ an Tauwasserebene', fmtT(gK0.ebenen[0].theta), '-4,0');
+pruefe('n. k.: p_sat an Tauwasserebene', Math.round(gK0.ps[2]), 438);
+pruefe('n. k.: eine Ebene, M_c = 0,68', `${gK0.ebenen.length}|${fmtU(gK0.mc)}`, '1|0,68');
+pruefe('n. k.: M_ev = 1,37', fmtU(gK0.mev), '1,37');
+pruefe('n. k.: ohne Haken zul. M_c = 1,0 → erfüllt', `${gK0.mcGrenze}|${gK0.ok}`, '1|true');
+pruefe('n. k.: MW mit Haken zul. M_c = 0,5 → NICHT erfüllt', `${gK1.mcGrenze}|${gK1.okMc}|${gK1.ok}|${gK1.nk.map(h => h.nr).join()}`, '0.5|false|false|2');
+const gK2 = glaser([{ ...L3('Innenschicht', 1.5, 0.7, 80), nk: true }, L3('MW', 12, 0.04, 1), L3('Außenschicht', 2, 0.2, 50)], 'horizontal', false);
+pruefe('n. k.: Haken an nicht angrenzender Schicht wirkt nicht', `${gK2.mcGrenze}|${gK2.ok}`, '1|true');
+pruefe('n. k.: Vorbelegung MW / PE-Folie / KS', [st('Mineralwolle (MW) 035').nk, st('PE-Folie 0,15 mm (s_d = 50 m)').nk, !!st('Kalksandstein (1800)').nk].join(), 'true,true,false');
+
 // ── GModG (§ 36 / Anlage 7, Anlage 1) ──
 pruefe('GModG: KS + WDVS U = 0,23 ≤ 0,24 (Nr. 1b)', pruefeGModG('bestand', 'aussenwand', '1b', 'normal', 1 / RTw).ok, true);
 pruefe('GModG: Vorauswahl Außenwand ist Nr. 1b', pruefeGModG('bestand', 'aussenwand', '', 'normal', 0.3).zeile.id, '1b');
