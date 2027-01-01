@@ -396,13 +396,14 @@ const GLASER = {
 // ── Sommerlicher Wärmeschutz – Sonneneintragskennwertverfahren DIN 4108-2:2013-02, Abschn. 8.3 ──
 // Quelle: Z – abgeschrieben aus den Unterrichtsunterlagen des Nutzers (Sommerlicher_Waermeschutz_Begleitskript.docx
 // und Nachweis.xlsx, Blatt „Tabellenwerte“), die selbst DIN 4108-2:2013-02, Tab. 6 bis 8 wiedergeben.
-// NICHT gegen den Normtext geprüft → geprueft leer. Gegen DIN 4108-2:2013-02 / Schneider 26 prüfen, dann Datum setzen.
+// Abgleich gegen Schneider 26, S. 10.10–10.13 (Fotos des Nutzers, 18.12.2026): Tab. 6 und 8 gleich, Tab. 7 korrigiert (PR #8).
+// Freigabe des Nutzers am 01.01.2027: übereinstimmende Werte gelten als geprüft.
 // DIN 4108-2:2026-05 (u. a. erweiterte F_c-Tabelle) ist NICHT eingearbeitet.
 const SOMMER = {
   ausgabe: '2013-02',
   quelle: 'DIN 4108-2:2013-02, Abschn. 8, Tab. 6–8; Schneider Bautabellen S. 10.10–10.13, Tafel 10.10c, 10.11, 10.12',
   q: 'Z',
-  geprueft: '',
+  geprueft: '18.12.2026',
   // Tab. 6 – Grenzwerte f_WG für den Verzicht auf den Nachweis (8.2.2 a); mehrere Fenster → kleinster Wert
   tab6: { senkrecht: 0.10, senkrechtNord: 0.15, geneigt: 0.07 },
   neigungGrenze: 60,         // Neigung ≤ 60° gegen die Horizontale = geneigtes Fenster (Tab. 6, S4)
@@ -466,7 +467,7 @@ const SOMMER_AUSGABEN = { '2013-02': SOMMER, '2026-05': null };
 // Z – Schneider Bautabellen, Tafel 10.46b (S. 10.46), Foto des Nutzers 18.12.2026. Herstellerangaben (DIN EN 410) gehen vor.
 // verglasung: Spalte für Tab. 7 (F_c). Annahme: Einfachglas → Spalte „zweifach“ (Tab. 7 kennt kein Einfachglas).
 const GLAS_G = {
-  quelle: 'Schneider Tafel 10.46b (DIN 4108-4, Anhaltswerte)', q: 'Z', geprueft: '',
+  quelle: 'Schneider Tafel 10.46b (DIN 4108-4, Anhaltswerte)', q: 'Z', geprueft: '18.12.2026',   // Foto S. 10.46 abgeglichen, Freigabe Nutzer 01.01.2027
   typen: [
     { id: 'einfach',        text: 'Einfachglas',                                         ug: 5.8, g: 0.87, tauE: 0.85, verglasung: 'zweifach' },
     { id: 'zwei_luft',      text: 'Zweifachglas, Luft, ohne Beschichtung',               ug: 2.9, g: 0.78, tauE: 0.73, verglasung: 'zweifach' },

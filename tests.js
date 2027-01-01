@@ -358,7 +358,8 @@ pruefe('Sommer: S1 NWG, ohne, schwer, B = 0,018', sommerNachweis({ ...raumBsp, n
 pruefe('Sommer: Bauart aus C_wirk/A_G 49,9 / 90,7 / 130 / 130,1', [49.9, 90.7, 130, 130.1].map(bauartAusCwirk).join(','), 'leicht,mittel,mittel,schwer');
 pruefe('Sommer: kleiner Raum f_WG < 10 % → kein Nachweis', sommerNachweis({ ...raumBsp, fenster: [fen('S', 90, 1.00, 2.00, 'ohne')] }).nachweisNoetig, false);
 pruefe('Sommer: Tab. 7 – 10 Zeilen, 2 nur informativ', [SOMMER.fc.length, SOMMER.fc.filter(z => z.nurInfo).length].join(','), '10,2');
-pruefe('Sommer: Tabellenwerte noch ungeprüft (geprueft leer)', SOMMER.geprueft, '');
+pruefe('Sommer: Tabellenwerte gegen Schneider S. 10.10–10.13 geprüft (18.12.2026)', SOMMER.geprueft, '18.12.2026');
+pruefe('Glas: Tafel 10.46b geprüft (18.12.2026), F_s weiter ungeprüft', [GLAS_G.geprueft, SOMMER.fs.geprueft].join('|'), '18.12.2026|');
 
 // ── Bauliche Verschattung F_s und Diagrammdaten ──
 const raumFs = { ...raumBsp, fenster: [{ ...raumBsp.fenster[0], fs: 0.80 }, raumBsp.fenster[1]] };
